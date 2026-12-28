@@ -1,0 +1,1293 @@
+---
+title: "Identifying Negative Consumer Sentiment Toward Apple in Social Media Text"
+subtitle: "02 — Exploratory Data Analysis"
+author: "Keman Xiang"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    highlight: tango
+    code_folding: show
+    self_contained: true
+params:
+  project_dir: ""
+---
+
+# Introduction
+
+## Research background and objective
+
+Social media posts contain unstructured information about how people evaluate brands, products, and services. For Apple, discussions of product releases, pricing, design, technical difficulties, and customer service may provide signals that are useful for understanding brand-related feedback. However, a frequently mentioned word is not necessarily a sentiment indicator: product names can appear in praise, criticism, news, and promotional content alike. Exploratory text analysis is therefore important for understanding the characteristics and limitations of the available evidence before constructing predictive features.
+
+This project examines an Apple-related Twitter dataset annotated by human raters. Each post has an average sentiment score, `Avg`, calculated from five ratings on a scale from -2 to +2. The primary outcome is a binary indicator defined as Negative when `Avg <= -1`; all remaining observations form the comparison class, Non-negative. The comparison class includes mildly negative scores above -1 and is not restricted to positive and neutral posts.
+
+The overarching objective is to identify negative sentiment expressed toward Apple and assess how text classification may support brand monitoring and the prioritization of messages for review. The exploratory stage investigates the structure of the observed text and the differences between sentiment classes.
+
+## Analytical questions
+
+This stage addresses four complementary questions:
+
+1. How are the original sentiment scores and the binary classes distributed?
+2. How much textual information is available in each post, and how do text length and common social media conventions differ across sentiment classes?
+3. Which words and adjacent two-word expressions are common in the training corpus, and which are relatively more prevalent in negative versus comparison posts?
+4. How sensitive are apparent vocabulary patterns to repeated messages and simple choices about stopwords, brand terms, and negation?
+
+The findings will inform the text-processing and representation specifications in Sections 03 and 04 of the project. 
+
+## Position in the analytical workflow
+
+| Stage | Input | Main output |
+|---|---|---|
+| 01 — Data Audit and Preparation | Annotated Twitter dataset | Audited data, grouped holdout and cross-validation assignments |
+| 02 — Exploratory Data Analysis | Audited data and saved split metadata | Descriptive tables and figures |
+| 03 — Text Preprocessing | Audited data and split identifiers | Cleaned text |
+| 04 — Text Feature Engineering | Cleaned text | Feature specifications and feature objects |
+| 05 — Predictive Modeling | Training data and feature pipeline | Fitted workflows and cross-validation results |
+| 06 — Model Evaluation and Threshold Analysis | Fitted workflows and test data | Evaluation results and decision trade-offs |
+| 07 — Interpretation and Marketing Implications | Evaluation results and fitted models | Interpretation, error analysis, and marketing implications |
+
+The data audit has already established the primary outcome, conservative normalized-text groups, a grouped approximately 70/30 holdout, and five validation folds within the training partition. This document uses these assignments without modifying them.
+
+# Analytical environment and input
+
+## Required packages and settings
+
+The document uses base R for the data checks, counts, and statistical summaries; **stringi** for Unicode-aware pattern matching and lexical exploration; **tm** for a standard English stopword list; **ggplot2** for visualizations; and **knitr** and **rmarkdown** for reporting. 
+
+Install any missing packages in the RStudio Console before knitting:
+
+```{r install-packages, eval=FALSE}
+#install.packages(c("rmarkdown", "knitr", "ggplot2", "stringi", "tm"))
+```
+
+```{r setup, message=FALSE}
+required_packages <- c("rmarkdown", "knitr", "ggplot2", "stringi", "tm")
+missing_packages <- required_packages[
+  !vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
+]
+if (length(missing_packages)) {
+  stop("Install the following R packages before knitting: ",
+       paste(missing_packages, collapse = ", "))
+}
+
+library(ggplot2)
+
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = TRUE,
+  fig.width = 8.2,
+  fig.height = 4.6,
+  dpi = 120,
+  fig.align = "center"
+)
+options(width = 95, scipen = 6)
+
+class_levels <- c("Negative", "Non-negative")
+class_colors <- c("Negative" = "#B44740", "Non-negative" = "#527A91")
+neutral_color <- "#527A91"
+
+theme_set(
+  theme_minimal(base_size = 12) +
+    theme(
+      panel.grid.minor = element_blank(),
+      plot.title.position = "plot",
+      plot.title = element_text(face = "bold", color = "#203748"),
+      plot.subtitle = element_text(color = "#52616B"),
+      legend.position = "bottom"
+    )
+)
+
+pct <- function(x, digits = 2L) {
+  if (!length(x)) return(character(0))
+  paste0(formatC(100 * x, digits = digits, format = "f"), "%")
+}
+num <- function(x, digits = 2L) {
+  formatC(x, digits = digits, format = "f")
+}
+show_table <- function(x, caption) {
+  knitr::kable(x, format = "html", row.names = FALSE, digits = 3,
+               caption = caption, escape = TRUE)
+}
+format_terms <- function(x, n = 3L) {
+  if (!length(x)) return("none meeting the stated criteria")
+  paste(head(x, n), collapse = ", ")
+}
+```
+
+## Load the audited data
+
+The sole analytical dataset is `outputs/data/audited_tweets.csv`, generated in Stage 01. The accompanying `outputs/data/split_manifest.csv` records the original row identifiers, normalized-text groups, train/test assignments, and cross-validation folds. This document does not import the source CSV again, calculate a new sentiment label for analysis, create new split assignments, or overwrite the audited files.
+
+```{r load-audited-data}
+find_project_root <- function(explicit_root = "") {
+  if (!is.null(explicit_root) && nzchar(explicit_root)) {
+    candidates <- normalizePath(explicit_root, mustWork = TRUE)
+  } else {
+    here <- normalizePath(getwd(), mustWork = TRUE)
+    candidates <- unique(c(here, dirname(here)))
+  }
+  required <- c("audited_tweets.csv", "split_manifest.csv")
+
+  for (root in candidates) {
+    paths <- file.path(root, "outputs", "data", required)
+    if (all(file.exists(paths) & !dir.exists(paths))) return(root)
+  }
+  stop("Stage 01 outputs were not found. Knit 01_data_audit.Rmd first, ",
+       "or specify the project root in params$project_dir.")
+}
+
+project_root <- find_project_root(params$project_dir)
+data_dir <- file.path(project_root, "outputs", "data")
+table_dir <- file.path(project_root, "outputs", "tables")
+figure_dir <- file.path(project_root, "outputs", "figures")
+dir.create(table_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
+
+audited_path <- file.path(data_dir, "audited_tweets.csv")
+manifest_path <- file.path(data_dir, "split_manifest.csv")
+
+# Fingerprint both input CSV files so this stage can verify they remain unchanged.
+input_paths <- c(audited_path, manifest_path)
+input_hashes <- unname(tools::md5sum(input_paths))
+
+# Declare the schema exported by Stage 01; preserve character-valued fields.
+audited_types <- c(
+  tweet_id = "integer", Tweet = "character", Avg = "numeric",
+  Negative = "character", word_count = "integer",
+  character_count = "integer", text_group = "character",
+  partition = "character", cv_fold = "integer"
+)
+manifest_types <- c(
+  tweet_id = "integer", text_group = "character",
+  partition = "character", cv_fold = "integer"
+)
+read_stage01_csv <- function(path, column_types) {
+  read.csv(
+    path, colClasses = column_types, stringsAsFactors = FALSE,
+    fileEncoding = "UTF-8", na.strings = "", check.names = FALSE,
+    strip.white = FALSE, comment.char = "", fill = FALSE,
+    row.names = NULL
+  )
+}
+audited_tweets <- read_stage01_csv(audited_path, audited_types)
+split_manifest <- read_stage01_csv(manifest_path, manifest_types)
+
+required_columns <- names(audited_types)
+manifest_columns <- names(manifest_types)
+negative_cutoff <- -1
+n_folds <- 5L
+
+# Validate actual labels before restoring the factor levels lost in CSV export.
+stopifnot(
+  identical(names(audited_tweets), required_columns),
+  identical(names(split_manifest), manifest_columns),
+  all(audited_tweets$Negative %in% class_levels)
+)
+audited_tweets$Negative <- factor(audited_tweets$Negative,
+                                  levels = class_levels)
+
+stopifnot(
+  is.data.frame(audited_tweets),
+  identical(names(audited_tweets), required_columns),
+  identical(audited_tweets[manifest_columns], split_manifest),
+  nrow(audited_tweets) > 0L,
+  nrow(audited_tweets) == nrow(split_manifest),
+  identical(audited_tweets$tweet_id, seq_len(nrow(audited_tweets))),
+  !anyDuplicated(audited_tweets$tweet_id),
+  !anyNA(audited_tweets[c("Tweet", "Avg", "Negative",
+                         "word_count", "character_count",
+                         "text_group", "partition")]),
+  is.character(audited_tweets$Tweet),
+  is.numeric(audited_tweets$Avg),
+  all(is.finite(audited_tweets$Avg)),
+  all(audited_tweets$Avg >= -2 & audited_tweets$Avg <= 2),
+  all(audited_tweets$word_count >= 0),
+  all(audited_tweets$character_count > 0),
+  is.factor(audited_tweets$Negative),
+  identical(levels(audited_tweets$Negative), class_levels),
+  negative_cutoff == -1,
+  identical(class_levels[1], "Negative"),
+  all((audited_tweets$Avg <= negative_cutoff) ==
+        (audited_tweets$Negative == "Negative")),
+  all(audited_tweets$partition %in% c("Train", "Test"))
+)
+
+train <- audited_tweets[audited_tweets$partition == "Train", , drop = FALSE]
+test <- audited_tweets[audited_tweets$partition == "Test", , drop = FALSE]
+
+stopifnot(
+  nrow(train) > 0L, nrow(test) > 0L,
+  all(table(train$Negative) > 0L),
+  length(intersect(train$text_group, test$text_group)) == 0L,
+  all(train$cv_fold %in% seq_len(n_folds)),
+  identical(sort(unique(train$cv_fold)), seq_len(n_folds)),
+  all(vapply(split(train$cv_fold, train$text_group),
+             function(x) length(unique(x)) == 1L, logical(1))),
+  all(is.na(test$cv_fold))
+)
+
+# No test text or class-specific test summaries are used in lexical exploration.
+n_all <- nrow(audited_tweets)
+n_train <- nrow(train)
+n_test <- nrow(test)
+n_negative_train <- sum(train$Negative == "Negative")
+n_comparison_train <- sum(train$Negative == "Non-negative")
+
+input_summary <- data.frame(
+  Item = c("Audited data file", "Split metadata file", "Audited CSV checksum",
+           "Split manifest CSV checksum", "Total observations",
+           "Training observations", "Reserved test observations",
+           "Training negative observations", "Training comparison observations"),
+  Value = c(basename(audited_path), basename(manifest_path),
+            input_hashes[1], input_hashes[2], n_all, n_train, n_test,
+            n_negative_train, n_comparison_train)
+)
+show_table(input_summary, "Input and partition verification.")
+```
+
+The audited data contain `r format(n_all, big.mark = ",")` posts. The saved training partition contains `r n_train` posts, including `r n_negative_train` negative and `r n_comparison_train` comparison posts. The `r n_test` held-out observations remain reserved for final evaluation. The input manifest matches the audited dataset exactly, and the two partitions have no shared normalized-text groups.
+
+Two analytical scopes are used throughout the document:
+
+- **Full sample:** aggregate sentiment and class distributions already established during the audit, and aggregate text-length summaries. These describe the supplied sample without selecting lexical features.
+- **Training partition only:** class-specific text-length analysis, social media conventions, lexical frequencies, class-conditional vocabulary, bigrams, and group-weighted sensitivity analysis.
+
+## Output conventions
+
+Write each displayed plot as a standalone PNG file and also return the plot for inclusion in the HTML report.
+
+```{r output-helpers}
+save_plot <- function(p, filename, width = 8.2, height = 4.8) {
+  ggsave(filename = file.path(figure_dir, filename), plot = p,
+         width = width, height = height, units = "in", dpi = 300,
+         bg = "white")
+  p
+}
+```
+
+# Sentiment distribution
+
+## Original human-annotated scores
+
+The averaged sentiment rating retains more information than the binary classification label. The score distribution provides context for the selected operational cutoff and the range of evaluations represented in the data.
+
+```{r sentiment-distribution}
+score_grid <- round(seq(-2, 2, by = 0.2), 1)
+score_distribution <- data.frame(
+  Avg = score_grid,
+  Count = as.integer(table(factor(round(audited_tweets$Avg, 1),
+                                  levels = score_grid)))
+)
+score_distribution$Proportion <- score_distribution$Count / n_all
+score_distribution$Class <- factor(
+  ifelse(score_distribution$Avg <= negative_cutoff, "Negative", "Non-negative"),
+  levels = class_levels
+)
+
+score_quantiles <- quantile(audited_tweets$Avg, c(.25, .5, .75))
+score_summary <- data.frame(
+  Statistic = c("Mean", "Standard deviation", "Minimum", "First quartile",
+                "Median", "Third quartile", "Maximum"),
+  Value = c(mean(audited_tweets$Avg), sd(audited_tweets$Avg),
+            min(audited_tweets$Avg), unname(score_quantiles),
+            max(audited_tweets$Avg))
+)
+show_table(score_summary, "Summary of the original sentiment score (full sample).")
+
+p_score <- ggplot(score_distribution, aes(Avg, Count, fill = Class)) +
+  geom_col(width = 0.17) +
+  geom_vline(xintercept = negative_cutoff + 0.1,
+             linetype = "dashed", color = "#52616B") +
+  scale_fill_manual(values = class_colors, name = "Binary outcome") +
+  scale_x_continuous(breaks = seq(-2, 2, by = 0.4)) +
+  labs(title = "Distribution of annotated Apple sentiment",
+       subtitle = "Full sample; negative scores are defined by Avg <= -1",
+       x = "Average human sentiment rating", y = "Posts")
+save_plot(p_score, "02_01_sentiment_distribution.png")
+```
+
+The observed mean sentiment score is `r num(mean(audited_tweets$Avg), 3)`, with a median of `r median(audited_tweets$Avg)`. There are `r sum(audited_tweets$Avg == 0)` posts with an average score of exactly zero. The negative mean describes the average annotation in this sample. A zero average may reflect neutral judgments or offsetting positive and negative ratings.
+
+## Binary class imbalance
+
+The class distribution determines how informative an accuracy-based benchmark can be. A model that predicts the comparison class for every post will obtain a high accuracy score when negative cases are relatively uncommon, without detecting any of the target cases.
+
+```{r class-distribution}
+counts_all <- as.integer(table(audited_tweets$Negative))
+class_distribution <- data.frame(
+  Class = factor(class_levels, levels = class_levels),
+  Count = counts_all,
+  Proportion = counts_all / n_all
+)
+class_distribution$Percentage <- pct(class_distribution$Proportion)
+show_table(class_distribution[c("Class", "Count", "Percentage")],
+           "Binary sentiment distribution (full sample).")
+
+p_class <- ggplot(class_distribution, aes(Class, Count, fill = Class)) +
+  geom_col(width = 0.6, show.legend = FALSE) +
+  geom_text(aes(label = paste0(Count, " (", Percentage, ")")),
+            vjust = -0.5, size = 4) +
+  scale_fill_manual(values = class_colors) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.14))) +
+  labs(title = "Negative sentiment is the minority class",
+       x = NULL, y = "Posts")
+save_plot(p_class, "02_02_class_distribution.png")
+```
+
+Negative sentiment accounts for `r counts_all[1]` posts (`r pct(counts_all[1] / n_all)`), while the comparison class contains `r counts_all[2]` posts (`r pct(counts_all[2] / n_all)`). A constant Non-negative classifier would achieve `r pct(counts_all[2] / n_all)` full-sample accuracy with zero negative recall. This reinforces the choice of precision–recall evaluation for subsequent models. The prevalence of negative posts also motivates class-normalized lexical summaries rather than direct comparison of raw class-level term totals.
+
+# Text length and social media conventions
+
+## Overall text length
+
+The audited dataset contains two descriptive measures of raw message length: character count and word-like unit count. These measures are inherited from Stage 01 and are not recalculated here.
+
+A word-like unit is not necessarily a meaningful modeling token. Links, mentions, and hashtags can contribute to the count, and some very short posts may contain little evidence about the intended brand sentiment.
+
+```{r overall-text-length}
+summarize_lengths <- function(d) {
+  data.frame(
+    Measure = c("Word-like units", "Characters"),
+    N = nrow(d),
+    Mean = c(mean(d$word_count), mean(d$character_count)),
+    SD = c(sd(d$word_count), sd(d$character_count)),
+    Q1 = c(unname(quantile(d$word_count, .25)),
+           unname(quantile(d$character_count, .25))),
+    Median = c(median(d$word_count), median(d$character_count)),
+    Q3 = c(unname(quantile(d$word_count, .75)),
+           unname(quantile(d$character_count, .75))),
+    Minimum = c(min(d$word_count), min(d$character_count)),
+    Maximum = c(max(d$word_count), max(d$character_count))
+  )
+}
+
+length_summary_all <- summarize_lengths(audited_tweets)
+show_table(length_summary_all, "Overall raw message length (full sample).")
+
+p_length <- ggplot(audited_tweets, aes(word_count)) +
+  geom_histogram(binwidth = 2, boundary = 0.5, fill = neutral_color,
+                 color = "white") +
+  geom_vline(xintercept = median(audited_tweets$word_count),
+             color = "#B44740", linetype = "dashed", linewidth = 0.8) +
+  labs(title = "Raw text length distribution",
+       subtitle = "Full sample; dashed line denotes the median",
+       x = "Word-like units per post", y = "Posts")
+save_plot(p_length, "02_03_text_length_distribution.png")
+```
+
+The average post contains `r num(mean(audited_tweets$word_count))` word-like units, with a median of `r median(audited_tweets$word_count)` and a range of `r min(audited_tweets$word_count)` to `r max(audited_tweets$word_count)`. Short messages create a sparse lexical environment in which a product name, an evaluative adjective, or a two-word phrase may carry substantial contextual information. This motivates an examination of both unigrams and bigrams.
+
+## Text length by sentiment class
+
+The training data are used to compare class-specific message lengths. A difference in length could reflect the amount of detail in a post; however, it could also arise from promotional templates, links, product names, or other unrelated content. Descriptive comparisons are more appropriate than treating length as a validated sentiment predictor.
+
+```{r class-text-length}
+length_summary_class <- do.call(rbind, lapply(class_levels, function(cl) {
+  d <- train[train$Negative == cl, , drop = FALSE]
+  out <- summarize_lengths(d)
+  out$Class <- cl
+  out[c("Class", "Measure", "N", "Mean", "SD", "Q1", "Median", "Q3",
+        "Minimum", "Maximum")]
+}))
+rownames(length_summary_class) <- NULL
+
+show_table(length_summary_class,
+           "Text length by sentiment class (training partition only).")
+
+p_length_class <- ggplot(train, aes(Negative, word_count, fill = Negative)) +
+  geom_boxplot(width = 0.55, alpha = 0.85, outlier.alpha = 0.4,
+               show.legend = FALSE) +
+  scale_fill_manual(values = class_colors) +
+  labs(title = "Text length by sentiment class",
+       subtitle = "Training partition; boxes represent the interquartile range",
+       x = NULL, y = "Word-like units per post")
+save_plot(p_length_class, "02_04_text_length_by_class.png")
+
+mean_neg_length <- mean(train$word_count[train$Negative == "Negative"])
+mean_cmp_length <- mean(train$word_count[train$Negative == "Non-negative"])
+median_neg_length <- median(train$word_count[train$Negative == "Negative"])
+median_cmp_length <- median(train$word_count[train$Negative == "Non-negative"])
+length_difference <- mean_neg_length - mean_cmp_length
+```
+
+Negative posts average `r num(mean_neg_length)` word-like units, compared with `r num(mean_cmp_length)` in the comparison class. Their respective medians are `r median_neg_length` and `r median_cmp_length`. The mean difference (negative minus comparison) is `r num(length_difference)` units; negative posts are `r if (length_difference > 0) "longer on average" else if (length_difference < 0) "shorter on average" else "equal in average length"` in this partition. The primary model comparison will focus on lexical representations; length is documented here as a descriptive characteristic.
+
+## Social media text characteristics
+
+Twitter text often includes mentions, hashtags, links, retweet markers, punctuation, and shortened expressions. Their prevalence provides practical guidance for the next preprocessing stage. The following indicators detect surface patterns.
+
+```{r social-patterns}
+email_pattern <- "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
+url_pattern <- "(?i)(?:https?://|www\\.|pic\\.twitter\\.com/|t\\.co/|bit\\.ly/|ow\\.ly/|goo\\.gl/)[^\\s]+"
+mention_pattern <- "(?<![\\p{L}\\p{N}_])@[A-Za-z0-9_]+"
+hashtag_pattern <- "#[\\p{L}\\p{N}_]+"
+negation_pattern <- "(?i)\\b(?:not|no|nor|never|cannot)\\b|n['’]t\\b"
+
+detect <- function(x, pattern) stringi::stri_detect_regex(x, pattern)
+
+# Avoid treating an email address or a URL fragment as a social media handle.
+marker_text <- stringi::stri_replace_all_regex(train$Tweet, email_pattern, " ")
+marker_text <- stringi::stri_replace_all_regex(marker_text, url_pattern, " ")
+
+marker_flags <- data.frame(
+  mention = detect(marker_text, mention_pattern),
+  hashtag = detect(marker_text, hashtag_pattern),
+  link = detect(train$Tweet, url_pattern),
+  retweet_marker = detect(marker_text, "(?i)^\\s*RT\\b"),
+  exclamation = detect(marker_text, "!"),
+  question_mark = detect(marker_text, "\\?"),
+  negation_marker = detect(marker_text, negation_pattern)
+)
+
+marker_names <- c("User mention", "Hashtag", "Recognized URL",
+                  "Initial RT marker", "Exclamation mark",
+                  "Question mark", "Recognized negation expression")
+
+marker_summary <- do.call(rbind, lapply(seq_along(marker_names), function(j) {
+  flag <- marker_flags[[j]]
+  neg <- train$Negative == "Negative"
+  data.frame(
+    Marker = marker_names[j],
+    Overall_n = sum(flag),
+    Overall_share = mean(flag),
+    Negative_n = sum(flag & neg),
+    Negative_share = mean(flag[neg]),
+    Comparison_n = sum(flag & !neg),
+    Comparison_share = mean(flag[!neg])
+  )
+}))
+marker_display <- marker_summary
+for (nm in c("Overall_share", "Negative_share", "Comparison_share")) {
+  marker_display[[nm]] <- pct(marker_display[[nm]])
+}
+show_table(marker_display, "Surface text characteristics (training partition).")
+
+marker_plot <- rbind(
+  data.frame(Marker = marker_summary$Marker, Class = "Negative",
+             Proportion = marker_summary$Negative_share),
+  data.frame(Marker = marker_summary$Marker, Class = "Non-negative",
+             Proportion = marker_summary$Comparison_share)
+)
+marker_plot$Class <- factor(marker_plot$Class, levels = class_levels)
+marker_plot$Marker <- factor(marker_plot$Marker, levels = rev(marker_names))
+
+p_markers <- ggplot(marker_plot, aes(Proportion, Marker, fill = Class)) +
+  geom_col(position = position_dodge(width = 0.76), width = 0.65) +
+  scale_fill_manual(values = class_colors, name = NULL) +
+  scale_x_continuous(labels = function(x) pct(x, 0),
+                     limits = c(0, 1), expand = expansion(mult = c(0, .02))) +
+  labs(title = "Text conventions within sentiment classes",
+       subtitle = "Training partition; posts may contain several markers",
+       x = "Share of posts within class", y = NULL)
+save_plot(p_markers, "02_05_social_media_markers.png", height = 5.0)
+```
+
+User mentions occur in `r pct(marker_summary$Overall_share[marker_summary$Marker == "User mention"])` of training posts, and recognized URLs occur in `r pct(marker_summary$Overall_share[marker_summary$Marker == "Recognized URL"])`. Recognized negation expressions appear in `r pct(marker_summary$Negative_share[marker_summary$Marker == "Recognized negation expression"])` of negative posts and `r pct(marker_summary$Comparison_share[marker_summary$Marker == "Recognized negation expression"])` of comparison posts. The patterns support explicit processing rules for mentions and links and careful preservation of negation. A question mark or exclamation mark alone is not sufficient to identify dissatisfaction.
+
+Also, the patterns are deliberately conservative, since they do not identify every shortened link, spelling variation, language, or sarcastic expression.
+
+# Exploratory lexical representation
+
+## Scope and lexical conventions
+
+Frequency analysis requires a transparent definition of what is counted. For descriptive readability, this stage uses surface-form lexical units rather than stemmed word forms. The project uses lowercase normalization, conservative removal of URLs, email addresses and user handles from lexical counts, preservation of hashtag content, and removal of common English stopwords. Negators are retained because expressions such as "not good" and "not working" may carry information that individual words do not.
+
+The literal word `apple` is excluded from the primary informative-word ranking because the dataset was assembled around a single brand. Product terms such as `iphone5s` and `ios7` are retained. This is a descriptive convention, not evidence that the brand name is useless for prediction. A separate count reports its observed lexical prevalence before exclusion.
+
+Important distinctions between this temporary EDA representation and the later modeling pipeline are:
+
+- No stemming, learned vocabulary, IDF weighting, or data-dependent feature transformation is fitted here.
+- Purely numeric tokens are excluded from these readable word lists; price-related language is explored through terms such as *price* and *expensive*. Numeric information may require separate treatment later.
+- Common negated contractions are expanded before tokenization. The English stopword list is adjusted to retain negation.
+- URLs, handles, email addresses, and sentence-boundary punctuation are converted to an internal boundary marker. This prevents adjacency calculations from joining words across removed spans.
+- Bigrams are formed from adjacent original lexical tokens after normalization and before stopword removal. Pairs containing a boundary or an excluded token are then discarded, avoiding artificial pairs formed by closing gaps between nonadjacent words.
+
+## Token preparation and internal checks
+
+```{r exploratory-tokenizer}
+negators <- c("no", "not", "nor", "never")
+stop_words <- unique(stringi::stri_trans_tolower(
+  tm::stopwords("english"), locale = "en"
+))
+stop_words <- setdiff(stop_words, negators)
+boundary_token <- "zzedaboundaryzz"
+excluded_words <- unique(c(stop_words, "apple", "rt", boundary_token))
+
+tokenize_for_eda <- function(text) {
+  x <- stringi::stri_trans_nfc(text)
+  x <- stringi::stri_trans_tolower(x, locale = "en")
+  x <- stringi::stri_replace_all_regex(x, "[’‘]", "'")
+
+  # Replace identifying spans with a separator token before editing contractions.
+  marker <- paste0(" ", boundary_token, " ")
+  x <- stringi::stri_replace_all_regex(x, email_pattern, marker)
+  x <- stringi::stri_replace_all_regex(x, url_pattern, marker)
+  x <- stringi::stri_replace_all_regex(x, mention_pattern, marker)
+  x <- stringi::stri_replace_all_regex(x, "[.!?;:\\r\\n]+", marker)
+
+  # Treat hashtag prefixes as spaces so adjacent hashtags do not merge.
+  x <- stringi::stri_replace_all_fixed(x, "#", " ")
+  # Keep alphanumeric product names and internal apostrophes.
+  out <- stringi::stri_extract_all_regex(
+    x, "[\\p{L}\\p{N}_]+(?:'[\\p{L}\\p{N}_]+)*",
+    omit_no_match = TRUE
+  )
+  lapply(out, function(z) z[!is.na(z)])
+}
+
+is_lexical_term <- function(x) {
+  !(x %in% excluded_words) & stringi::stri_detect_regex(x, "\\p{L}")
+}
+
+make_unigrams <- function(x) x[is_lexical_term(x)]
+
+make_bigrams <- function(x) {
+  if (length(x) < 2L) return(character(0))
+  left <- x[-length(x)]
+  right <- x[-1L]
+  keep <- is_lexical_term(left) & is_lexical_term(right)
+  if (!any(keep)) return(character(0))
+  paste(left[keep], right[keep], sep = " ")
+}
+
+# Synthetic checks demonstrate behavior; these examples are not study observations.
+probe <- tokenize_for_eda(c(
+  "I can't use #iPhone5S. Not good!",
+  "bad @example service",
+  "battery and service",
+  "bad https://example.com service",
+  "@example"
+))
+stopifnot(
+  "not" %in% make_unigrams(probe[[1]]),
+  "iphone5s" %in% make_unigrams(probe[[1]]),
+  "not good" %in% make_bigrams(probe[[1]]),
+  !("bad service" %in% make_bigrams(probe[[2]])),
+  !("battery service" %in% make_bigrams(probe[[3]])),
+  !("bad service" %in% make_bigrams(probe[[4]])),
+  length(make_unigrams(probe[[5]])) == 0L
+)
+
+token_lists <- tokenize_for_eda(train$Tweet)
+unigram_lists <- lapply(token_lists, make_unigrams)
+bigram_lists <- lapply(token_lists, make_bigrams)
+stopifnot(length(token_lists) == n_train,
+          length(unigram_lists) == n_train,
+          length(bigram_lists) == n_train)
+
+brand_word_docs <- sum(vapply(token_lists, function(z) {
+  "apple" %in% z
+}, logical(1)))
+```
+
+The checks confirm that the exploratory tokenizer retains product names and negation, and prevents word pairs from being formed across removed mentions, URLs, or stopwords. These checks validate specific transformation rules on synthetic examples.
+
+The literal word *apple* occurs in `r brand_word_docs` training posts (`r pct(brand_word_docs / n_train)`) after handle and link removal but before brand-word exclusion. The raw handle `@Apple` is treated as a mention rather than as a substantive lexical word. Excluding the literal brand token from the primary ranking allows frequently discussed product and opinion terms to be more visible.
+
+## Token and vocabulary coverage
+
+A post may lose all informative lexical terms under the exploratory rules. It must not be silently removed from the denominator of class-level prevalence, nor discarded from the analytical dataset. The following summary measures how much of the training corpus remains represented after token filtering.
+
+```{r lexical-coverage}
+unigram_lengths <- lengths(unigram_lists)
+bigram_lengths <- lengths(bigram_lists)
+
+coverage_summary <- do.call(rbind, lapply(c("All training", class_levels),
+  function(cl) {
+    idx <- if (cl == "All training") seq_len(n_train) else
+      which(train$Negative == cl)
+
+    data.frame(
+      Scope = cl,
+      Posts = length(idx),
+      Unigram_tokens = sum(unigram_lengths[idx]),
+      Unique_unigrams = length(unique(unlist(unigram_lists[idx], use.names = FALSE))),
+      Posts_without_unigrams = sum(unigram_lengths[idx] == 0L),
+      Unigram_coverage = mean(unigram_lengths[idx] > 0L),
+      Bigram_tokens = sum(bigram_lengths[idx]),
+      Unique_bigrams = length(unique(unlist(bigram_lists[idx], use.names = FALSE))),
+      Posts_without_bigrams = sum(bigram_lengths[idx] == 0L),
+      Bigram_coverage = mean(bigram_lengths[idx] > 0L)
+    )
+  }
+))
+coverage_display <- coverage_summary
+coverage_display$Unigram_coverage <- pct(coverage_display$Unigram_coverage)
+coverage_display$Bigram_coverage <- pct(coverage_display$Bigram_coverage)
+show_table(coverage_display, "Exploratory vocabulary and lexical coverage.")
+```
+
+The training corpus contains `r format(coverage_summary$Unigram_tokens[1], big.mark = ",")` retained unigram tokens and `r format(coverage_summary$Unique_unigrams[1], big.mark = ",")` distinct unigram types. There are `r coverage_summary$Posts_without_unigrams[1]` posts with no retained unigram and `r coverage_summary$Posts_without_bigrams[1]` without a retained bigram. Such observations remain in all denominators. Empty or highly sparse documents may be difficult to classify, and their incidence should be monitored during feature engineering.
+
+# Unigram frequency analysis
+
+## Counting occurrences and document prevalence
+
+Two frequency measures describe complementary characteristics of a word:
+
+- **Term frequency (TF):** the total number of times the word occurs, including repetition within a post.
+- **Document frequency (DF):** the number of distinct posts containing the word at least once.
+
+Document prevalence is DF divided by the number of posts in the relevant analytical scope. It provides a direct interpretation in terms of the share of messages mentioning a term and reduces the influence of within-message repetition.
+
+```{r lexical-summary-functions}
+as_long_terms <- function(term_lists, ids) {
+  stopifnot(length(term_lists) == length(ids))
+  data.frame(
+    tweet_id = rep(ids, lengths(term_lists)),
+    Term = as.character(unlist(term_lists, use.names = FALSE)),
+    stringsAsFactors = FALSE
+  )
+}
+
+count_by_term <- function(x, vocabulary) {
+  tabulate(match(x, vocabulary), nbins = length(vocabulary))
+}
+
+summarize_lexicon <- function(term_lists, posts) {
+  long <- as_long_terms(term_lists, posts$tweet_id)
+  if (!nrow(long)) stop("No terms retained for this representation.")
+
+  # One row per term and post for document-frequency calculations.
+  doc <- unique(long)
+  universe <- sort(unique(long$Term))
+  row_idx <- match(doc$tweet_id, posts$tweet_id)
+  stopifnot(!anyNA(row_idx))
+  is_neg <- posts$Negative[row_idx] == "Negative"
+
+  n_neg <- sum(posts$Negative == "Negative")
+  n_cmp <- sum(posts$Negative == "Non-negative")
+  df_neg <- count_by_term(doc$Term[is_neg], universe)
+  df_cmp <- count_by_term(doc$Term[!is_neg], universe)
+
+  # The 0.5 correction avoids infinite odds when a term appears in one class only.
+  log2_or <- log2(
+    ((df_neg + 0.5) / (n_neg - df_neg + 0.5)) /
+    ((df_cmp + 0.5) / (n_cmp - df_cmp + 0.5))
+  )
+
+  result <- data.frame(
+    Term = universe,
+    TF = count_by_term(long$Term, universe),
+    DF = df_neg + df_cmp,
+    Negative_DF = df_neg,
+    Comparison_DF = df_cmp,
+    Overall_prevalence = (df_neg + df_cmp) / nrow(posts),
+    Negative_prevalence = df_neg / n_neg,
+    Comparison_prevalence = df_cmp / n_cmp,
+    Prevalence_gap = df_neg / n_neg - df_cmp / n_cmp,
+    Log2_odds_ratio = log2_or,
+    stringsAsFactors = FALSE
+  )
+  stopifnot(
+    sum(result$TF) == nrow(long),
+    all(result$DF <= nrow(posts)),
+    all(result$DF <= result$TF),
+    all(result$Negative_DF <= n_neg),
+    all(result$Comparison_DF <= n_cmp),
+    all(is.finite(result$Log2_odds_ratio))
+  )
+  result[order(-result$TF, -result$DF, result$Term), , drop = FALSE]
+}
+
+unigram_stats <- summarize_lexicon(unigram_lists, train)
+stopifnot(sum(unigram_stats$TF) == sum(unigram_lengths))
+top_unigrams <- head(unigram_stats, 20L)
+top_unigram_display <- data.frame(
+  Term = top_unigrams$Term,
+  Occurrences = top_unigrams$TF,
+  Posts = top_unigrams$DF,
+  Post_prevalence = pct(top_unigrams$Overall_prevalence)
+)
+show_table(top_unigram_display, "Twenty most frequent retained unigrams (training partition).")
+```
+
+```{r overall-unigram-plot, fig.height=6.3}
+unigram_plot <- top_unigrams
+unigram_plot$Term <- factor(unigram_plot$Term,
+                            levels = rev(unigram_plot$Term))
+p_unigram <- ggplot(unigram_plot, aes(TF, Term)) +
+  geom_col(fill = neutral_color, width = 0.72) +
+  geom_text(aes(label = TF), hjust = -0.12, size = 3.4) +
+  scale_x_continuous(expand = expansion(mult = c(0, .12))) +
+  labs(title = "Most frequent retained words",
+       subtitle = "Training partition; ranked by total occurrences",
+       x = "Occurrences", y = NULL)
+save_plot(p_unigram, "02_06_top_unigrams.png", height = 6.3)
+```
+
+The three leading retained terms by total frequency are `r format_terms(top_unigrams$Term)`. The most frequent term, *`r top_unigrams$Term[1]`*, occurs `r top_unigrams$TF[1]` times across `r top_unigrams$DF[1]` distinct training posts. These frequencies help identify recurring subject matter, but frequent words need not distinguish negative sentiment. A common product name, for example, may be discussed positively and negatively.
+
+## Vocabulary concentration and sparsity
+
+A sparse text representation contains many words observed in relatively few documents. A frequency filter can reduce dimensionality, but discarding rare words indiscriminately may eliminate unusual complaint descriptions or distinctive product issues. The following summary assesses the distribution of document support without selecting a modeling vocabulary.
+
+```{r vocabulary-sparsity}
+unigram_stats$DF_band <- cut(
+  unigram_stats$DF, breaks = c(0, 1, 4, 9, 19, Inf),
+  labels = c("1", "2–4", "5–9", "10–19", "20+"),
+  include.lowest = TRUE, right = TRUE
+)
+df_bands <- as.data.frame(table(unigram_stats$DF_band))
+names(df_bands) <- c("Documents", "Terms")
+df_bands$Share <- df_bands$Terms / nrow(unigram_stats)
+show_table(data.frame(Documents = df_bands$Documents,
+                      Terms = df_bands$Terms,
+                      Percentage = pct(df_bands$Share)),
+           "Distribution of unigram document support.")
+
+p_sparsity <- ggplot(df_bands, aes(Documents, Terms)) +
+  geom_col(fill = neutral_color, width = .7) +
+  geom_text(aes(label = paste0(Terms, " (", pct(Share, 1), ")")),
+            vjust = -.45, size = 3.4) +
+  scale_y_continuous(expand = expansion(mult = c(0, .15))) +
+  labs(title = "Document support of retained unigrams",
+       subtitle = "Training partition; distribution of document frequency",
+       x = "Number of posts containing a term", y = "Distinct terms")
+save_plot(p_sparsity, "02_07_vocabulary_sparsity.png")
+
+singleton_share <- mean(unigram_stats$DF == 1L)
+```
+
+`r pct(singleton_share)` of retained unigram types occur in just one training post. This quantifies the sparsity problem and motivates regularization and minimum-document-frequency filtering in subsequent model development.
+
+# Class-specific lexical patterns
+
+## Comparative document prevalence
+
+Raw term counts are difficult to compare between the two classes because the comparison class contains substantially more posts. Instead, the analysis examines the proportion of documents in each class containing a term. For term $w$ and class $c$,
+
+$$
+\widehat{p}_{w,c} = \frac{DF_{w,c}}{N_c},
+$$
+
+where $DF_{w,c}$ is the number of posts in class $c$ containing the term and $N_c$ is the total number of posts in that class, including posts without retained lexical terms.
+
+```{r top-class-words}
+rank_by_class <- function(stats, n = 15L) {
+  a <- stats[stats$Negative_DF > 0L, , drop = FALSE]
+  a <- head(a[order(-a$Negative_prevalence, -a$DF, a$Term), ], n)
+  b <- stats[stats$Comparison_DF > 0L, , drop = FALSE]
+  b <- head(b[order(-b$Comparison_prevalence, -b$DF, b$Term), ], n)
+  rbind(
+    data.frame(Class = "Negative", Term = a$Term, DF = a$Negative_DF,
+               Prevalence = a$Negative_prevalence),
+    data.frame(Class = "Non-negative", Term = b$Term, DF = b$Comparison_DF,
+               Prevalence = b$Comparison_prevalence)
+  )
+}
+
+class_word_rank <- rank_by_class(unigram_stats, 15L)
+class_word_display <- class_word_rank
+class_word_display$Prevalence <- pct(class_word_display$Prevalence)
+show_table(class_word_display, "Leading words by within-class document prevalence.")
+```
+
+```{r class-word-plot, fig.height=6.5}
+class_word_plot <- class_word_rank
+class_word_plot$Class <- factor(class_word_plot$Class, levels = class_levels)
+class_word_plot$Term_key <- paste0("term_", seq_len(nrow(class_word_plot)))
+term_labels <- setNames(as.character(class_word_plot$Term),
+                        class_word_plot$Term_key)
+class_word_plot$Term_key <- factor(
+  class_word_plot$Term_key, levels = rev(class_word_plot$Term_key)
+)
+
+p_class_words <- ggplot(class_word_plot, aes(Prevalence, Term_key, fill = Class)) +
+  geom_col(width = .72, show.legend = FALSE) +
+  facet_wrap(~ Class, ncol = 2, scales = "free_y") +
+  scale_y_discrete(labels = function(z) unname(term_labels[z])) +
+  scale_x_continuous(labels = function(x) pct(x, 0),
+                     expand = expansion(mult = c(0, .05))) +
+  scale_fill_manual(values = class_colors) +
+  labs(title = "Frequently mentioned words by sentiment class",
+       subtitle = "Training partition; each bar uses its own class denominator",
+       x = "Share of posts within class", y = NULL)
+save_plot(p_class_words, "02_08_class_word_prevalence.png", height = 6.5)
+```
+
+The leading words by prevalence in negative posts are `r format_terms(class_word_rank$Term[class_word_rank$Class == "Negative"])`; the corresponding leading terms for comparison posts are `r format_terms(class_word_rank$Term[class_word_rank$Class == "Non-negative"])`. Overlap between the rankings is expected because both classes discuss the same brand and products. Words that are common in only one class, or that appear with substantially different prevalence across classes, merit closer descriptive examination.
+
+## Differential lexical association
+
+A term's prevalence in one class does not reveal its relative association with the outcome unless it is compared directly with the other class. The analysis therefore calculates two descriptive contrasts:
+
+$$
+\Delta_w = \widehat p_{w,\mathrm{Negative}}
+           - \widehat p_{w,\mathrm{Non\text{-}negative}}
+$$
+
+and a smoothed base-2 log odds ratio:
+
+$$
+L_w = \log_2\left[
+\frac{(a_w+0.5)/(N_{\mathrm{Negative}}-a_w+0.5)}
+     {(b_w+0.5)/(N_{\mathrm{Non\text{-}negative}}-b_w+0.5)}
+\right],
+$$
+
+where $a_w$ and $b_w$ are the numbers of negative and comparison posts containing term $w$. Positive values of $L_w$ indicate relatively higher document odds in negative posts; negative values indicate the reverse. The correction of 0.5 avoids infinite values when a term is absent from one class.
+
+To avoid ranking extremely rare words solely because of unstable ratios, the unigram contrast requires at least **eight training documents** containing the term. This threshold is used for the exploratory display.
+
+```{r unigram-contrast}
+select_contrasts <- function(stats, min_df, n_each = 10L) {
+  eligible <- stats[stats$DF >= min_df, , drop = FALSE]
+  pos <- eligible[eligible$Log2_odds_ratio > 0, , drop = FALSE]
+  neg <- eligible[eligible$Log2_odds_ratio < 0, , drop = FALSE]
+  pos <- head(pos[order(-pos$Log2_odds_ratio, -pos$DF, pos$Term), ], n_each)
+  neg <- head(neg[order(neg$Log2_odds_ratio, -neg$DF, neg$Term), ], n_each)
+  out <- rbind(pos, neg)
+  out$Association <- ifelse(out$Log2_odds_ratio > 0,
+                            "Negative", "Non-negative")
+  rownames(out) <- NULL
+  out
+}
+
+contrast_display <- function(d) {
+  data.frame(
+    Term = d$Term, Pooled_DF = d$DF,
+    Negative_DF = d$Negative_DF,
+    Negative_share = pct(d$Negative_prevalence),
+    Comparison_DF = d$Comparison_DF,
+    Comparison_share = pct(d$Comparison_prevalence),
+    Gap_percentage_points = round(100 * d$Prevalence_gap, 2),
+    Log2_odds_ratio = round(d$Log2_odds_ratio, 3)
+  )
+}
+
+min_df_unigram <- 8L
+unigram_contrast <- select_contrasts(unigram_stats, min_df_unigram, 10L)
+show_table(contrast_display(unigram_contrast),
+           "Directional unigram contrasts among terms with DF >= 8.")
+```
+
+```{r unigram-contrast-plot, fig.height=6.5}
+make_contrast_plot <- function(d, title, subtitle) {
+  if (!nrow(d)) {
+    return(ggplot() + annotate("text", x = 0, y = 0,
+       label = "No terms meet the display criteria") + theme_void() +
+       labs(title = title, subtitle = subtitle))
+  }
+  d <- d[order(d$Log2_odds_ratio, d$Term), , drop = FALSE]
+  d$Term <- factor(d$Term, levels = d$Term)
+  d$Association <- factor(d$Association, levels = class_levels)
+  ggplot(d, aes(Log2_odds_ratio, Term, fill = Association)) +
+    geom_col(width = .72) +
+    geom_vline(xintercept = 0, color = "#52616B") +
+    scale_fill_manual(values = class_colors, name = "Higher odds in") +
+    labs(title = title, subtitle = subtitle,
+         x = "Smoothed log2 document odds ratio", y = NULL)
+}
+
+p_contrast <- make_contrast_plot(
+  unigram_contrast, "Words relatively associated with each sentiment class",
+  "Training partition; pooled document frequency of at least eight"
+)
+save_plot(p_contrast, "02_09_unigram_contrasts.png", height = 6.5)
+
+negative_terms <- unigram_contrast$Term[unigram_contrast$Association == "Negative"]
+comparison_terms <- unigram_contrast$Term[unigram_contrast$Association == "Non-negative"]
+```
+
+Among the terms satisfying the support requirement, those with the largest positive contrasts include `r format_terms(negative_terms)`. Terms at the opposite end include `r format_terms(comparison_terms)`. The displayed terms are ranked by estimated association rather than causal importance or out-of-sample predictive value. A term may be associated with a particular product discussion, quoted content, or repeated text rather than an underlying attitude.
+
+```{r leading-unigram-detail}
+if (length(negative_terms)) {
+  leading_negative_word <- unigram_contrast[
+    match(negative_terms[1], unigram_contrast$Term), , drop = FALSE
+  ]
+  leading_unigram_sentence <- paste0(
+    "For example, the leading negative-associated term, '",
+    leading_negative_word$Term, "', appears in ",
+    pct(leading_negative_word$Negative_prevalence), " of negative posts (",
+    leading_negative_word$Negative_DF, " posts) versus ",
+    pct(leading_negative_word$Comparison_prevalence), " of comparison posts (",
+    leading_negative_word$Comparison_DF, " posts). The absolute gap is ",
+    num(100 * leading_negative_word$Prevalence_gap),
+    " percentage points. Both support counts and the gap should be considered ",
+    "before interpreting the relative odds."
+  )
+} else {
+  leading_unigram_sentence <- "No positive unigram contrast meets the support criterion."
+}
+```
+
+`r leading_unigram_sentence`
+
+The prevalence gap gives an absolute difference in percentage points, whereas the log odds ratio gives a relative comparison. Both should be considered alongside document counts, since a large ratio estimated from limited support may be unstable. These are exploratory, unadjusted associations.
+
+# Bigram analysis
+
+## Context beyond single words
+
+The bag-of-words representation does not preserve word order. Adjacent word pairs may better describe local context, such as a product feature combined with an evaluation or a negation combined with an adjective. This stage therefore examines the frequency and class prevalence of bigrams constructed using the adjacency-preserving rules in Section 5.
+
+Bigrams can add contextual detail, but they also expand the vocabulary and are often considerably sparser than single words. Their incremental predictive contribution must be evaluated through training-only cross-validation, alongside the unigram representation.
+
+```{r bigram-frequencies}
+bigram_stats <- summarize_lexicon(bigram_lists, train)
+stopifnot(sum(bigram_stats$TF) == sum(bigram_lengths))
+top_bigrams <- head(bigram_stats, 15L)
+bigram_display <- data.frame(
+  Bigram = top_bigrams$Term, Occurrences = top_bigrams$TF,
+  Posts = top_bigrams$DF,
+  Post_prevalence = pct(top_bigrams$Overall_prevalence)
+)
+show_table(bigram_display, "Most frequent retained adjacent word pairs.")
+```
+
+```{r bigram-plot, fig.height=5.8}
+bigram_plot <- top_bigrams
+bigram_plot$Term <- factor(bigram_plot$Term, levels = rev(bigram_plot$Term))
+p_bigrams <- ggplot(bigram_plot, aes(TF, Term)) +
+  geom_col(fill = neutral_color, width = .72) +
+  geom_text(aes(label = TF), hjust = -.12, size = 3.4) +
+  scale_x_continuous(expand = expansion(mult = c(0, .15))) +
+  labs(title = "Most frequent adjacent word pairs",
+       subtitle = "Training partition; ranked by total occurrences",
+       x = "Occurrences", y = NULL)
+save_plot(p_bigrams, "02_10_top_bigrams.png", height = 5.8)
+```
+
+The most frequent retained pairs include `r format_terms(top_bigrams$Term)`. Bigrams can reveal combinations obscured by individual-term rankings, but their usefulness depends on how often they occur and whether they discriminate between the classes. The phrase inventory contains `r format(nrow(bigram_stats), big.mark = ",")` distinct pairs, of which `r pct(mean(bigram_stats$DF == 1L))` appear in only one training document.
+
+## Class-specific bigram association
+
+The same class-normalized prevalence and smoothed log odds contrast are applied to bigrams. Because bigram support is generally smaller, this illustrative display requires at least **five training documents** containing a pair.
+
+```{r bigram-contrast, fig.height=5.8}
+min_df_bigram <- 5L
+bigram_contrast <- select_contrasts(bigram_stats, min_df_bigram, 8L)
+show_table(contrast_display(bigram_contrast),
+           "Directional bigram contrasts among pairs with DF >= 5.")
+
+p_bigram_contrast <- make_contrast_plot(
+  bigram_contrast, "Adjacent word pairs associated with sentiment",
+  "Training partition; pooled document frequency of at least five"
+)
+save_plot(p_bigram_contrast, "02_11_bigram_contrasts.png", height = 5.8)
+
+neg_pairs <- bigram_contrast$Term[bigram_contrast$Association == "Negative"]
+cmp_pairs <- bigram_contrast$Term[bigram_contrast$Association == "Non-negative"]
+```
+
+The leading negative-associated pairs under the stated support rule include `r format_terms(neg_pairs)`; the leading comparison-associated pairs include `r format_terms(cmp_pairs)`. The smaller support requirement makes phrase rankings more sensitive to sampling variability and repeated messages. The results demonstrate why context-sensitive lexical features are worth comparing, without establishing that a bigram-based model will necessarily outperform a unigram model.
+
+```{r leading-bigram-detail}
+if (length(neg_pairs)) {
+  leading_negative_pair <- bigram_contrast[
+    match(neg_pairs[1], bigram_contrast$Term), , drop = FALSE
+  ]
+  leading_bigram_sentence <- paste0(
+    "The leading negative-associated pair, '", leading_negative_pair$Term,
+    "', appears in ", leading_negative_pair$Negative_DF,
+    " negative and ", leading_negative_pair$Comparison_DF,
+    " comparison posts, corresponding to ",
+    pct(leading_negative_pair$Negative_prevalence), " and ",
+    pct(leading_negative_pair$Comparison_prevalence),
+    " within-class prevalence, respectively. These support counts illustrate ",
+    "the evidence behind the reported contrast."
+  )
+} else {
+  leading_bigram_sentence <- "No positive bigram contrast meets the support criterion."
+}
+```
+
+`r leading_bigram_sentence`
+
+# Exploratory marketing themes
+
+## Transparent keyword screening
+
+Word rankings identify individual language signals but do not directly classify the business issues discussed. To connect the exploration with brand monitoring, a small predefined dictionary groups recognizable words into illustrative marketing themes: product functionality, price and value, customer service, product innovation and features, and privacy/security. The dictionaries are based on the case context rather than selected to maximize sentiment differences.
+
+This is a keyword-screening exercise. A post may match multiple themes, and a matched word can occur in praise, criticism, a question, or a news report. Consequently, theme percentages must not be interpreted as mutually exclusive market shares or as the prevalence of actual problems.
+
+```{r marketing-themes}
+theme_dictionary <- list(
+  "Product functionality" = c(
+    "battery", "charger", "chargers", "charging", "screen", "button",
+    "broken", "crash", "crashes", "freeze", "frozen", "bug", "bugs",
+    "fix", "working", "works", "problem", "problems"
+  ),
+  "Price and value" = c(
+    "price", "prices", "pricing", "cost", "costs", "expensive", "cheap",
+    "cheaper", "overpriced", "money", "afford", "affordable", "dollars"
+  ),
+  "Customer service" = c(
+    "service", "support", "repair", "repaired", "warranty", "replacement",
+    "replace", "customer", "customers", "assistance", "help"
+  ),
+  "Innovation and features" = c(
+    "innovation", "innovate", "innovative", "feature", "features", "design",
+    "release", "upgrade", "update", "fingerprint", "touchid"
+  ),
+  "Privacy and security" = c(
+    "privacy", "security", "fingerprint", "fingerprints", "biometric",
+    "biometrics", "nsa", "surveillance", "secure"
+  )
+)
+
+negative_train <- train$Negative == "Negative"
+
+theme_summary <- do.call(rbind, lapply(names(theme_dictionary), function(theme) {
+  terms <- theme_dictionary[[theme]]
+  hit <- vapply(unigram_lists, function(z) any(z %in% terms), logical(1))
+  data.frame(
+    Theme = theme, Keywords = paste(terms, collapse = ", "),
+    Overall_n = sum(hit), Overall_share = mean(hit),
+    Negative_n = sum(hit & negative_train),
+    Negative_share = mean(hit[negative_train]),
+    Comparison_n = sum(hit & !negative_train),
+    Comparison_share = mean(hit[!negative_train]),
+    Gap = mean(hit[negative_train]) - mean(hit[!negative_train])
+  )
+}))
+theme_display <- theme_summary[c("Theme", "Overall_n", "Overall_share",
+                                 "Negative_n", "Negative_share",
+                                 "Comparison_n", "Comparison_share")]
+for (nm in c("Overall_share", "Negative_share", "Comparison_share")) {
+  theme_display[[nm]] <- pct(theme_display[[nm]])
+}
+show_table(theme_display, "Illustrative marketing-theme matching (training partition).")
+
+theme_rank <- theme_summary[order(-theme_summary$Negative_share,
+                                  theme_summary$Theme), , drop = FALSE]
+theme_plot <- rbind(
+  data.frame(Theme = theme_summary$Theme, Class = "Negative",
+             Share = theme_summary$Negative_share),
+  data.frame(Theme = theme_summary$Theme, Class = "Non-negative",
+             Share = theme_summary$Comparison_share)
+)
+theme_plot$Class <- factor(theme_plot$Class, levels = class_levels)
+theme_plot$Theme <- factor(theme_plot$Theme,
+                          levels = rev(theme_rank$Theme))
+
+p_themes <- ggplot(theme_plot, aes(Share, Theme, fill = Class)) +
+  geom_col(position = position_dodge(width = .76), width = .65) +
+  scale_x_continuous(labels = function(x) pct(x, 0),
+                     expand = expansion(mult = c(0, .08))) +
+  scale_fill_manual(values = class_colors, name = NULL) +
+  labs(title = "Illustrative themes in brand-related posts",
+       subtitle = "Training partition; dictionary matches may overlap",
+       x = "Share of posts within class", y = NULL)
+save_plot(p_themes, "02_12_marketing_themes.png", height = 4.6)
+```
+
+The highest observed keyword-match prevalence within the negative class is for *`r theme_rank$Theme[1]`* (`r pct(theme_rank$Negative_share[1])`), compared with `r pct(theme_rank$Comparison_share[1])` in the comparison class. This is an indicative result about the specified dictionary and sample, not evidence that this theme causes dissatisfaction or that it is Apple's most important business problem. The dictionaries overlap by design where a term such as *fingerprint* may relate to more than one issue.
+
+The analysis suggests a practical distinction between sentiment detection and issue identification. A classifier may flag a potential negative post, while a subsequent human review or validated topic-classification procedure may determine the appropriate response. 
+
+# Sensitivity to repeated-text groups
+
+## Row-weighted versus group-weighted prevalence
+
+The audit found repeated normalized text strings, some with varying average annotation scores. The primary EDA retains each annotated row, consistent with the target and validation setup. However, repeated promotional or informational messages can disproportionately affect vocabulary frequency and prevalence.
+
+As a descriptive sensitivity check, each training observation is assigned weight $1/m_g$, where $m_g$ denotes the number of training observations in its normalized text group. All observations from a group therefore have a combined weight of one, without dropping or averaging their original labels. For word $w$, weighted document prevalence is
+
+$$
+\widehat p_w^{(g)}
+= \frac{\sum_i m_{g(i)}^{-1}I(w\in d_i)}
+       {\sum_i m_{g(i)}^{-1}}.
+$$
+
+This comparison focuses on vocabulary prevalence; it does not change the audited data, class definition, split, fold assignments, or the model's training weights.
+
+```{r group-weighted-sensitivity}
+group_size <- table(train$text_group)
+row_weight <- 1 / as.numeric(group_size[train$text_group])
+stopifnot(all(is.finite(row_weight)), all(row_weight > 0),
+          abs(sum(row_weight) - length(unique(train$text_group))) < 1e-8)
+
+unigram_documents <- unique(as_long_terms(unigram_lists, train$tweet_id))
+doc_index <- match(unigram_documents$tweet_id, train$tweet_id)
+stopifnot(!anyNA(doc_index))
+
+weighted_array <- tapply(row_weight[doc_index],
+                         unigram_documents$Term, sum)
+weighted_counts <- setNames(as.numeric(weighted_array), dimnames(weighted_array)[[1]])
+
+group_sensitivity <- unigram_stats[c("Term", "DF", "Overall_prevalence")]
+group_sensitivity$Weighted_prevalence <-
+  as.numeric(weighted_counts[group_sensitivity$Term]) / sum(row_weight)
+
+stopifnot(!anyNA(group_sensitivity$Weighted_prevalence),
+          all(group_sensitivity$Weighted_prevalence >= 0 &
+                group_sensitivity$Weighted_prevalence <= 1 + 1e-8))
+
+group_sensitivity$Change_pp <- 100 * (
+  group_sensitivity$Weighted_prevalence - group_sensitivity$Overall_prevalence
+)
+
+group_sensitivity <- group_sensitivity[
+  order(-abs(group_sensitivity$Change_pp), -group_sensitivity$DF,
+        group_sensitivity$Term), , drop = FALSE
+]
+raw_rank <- group_sensitivity[
+  order(-group_sensitivity$Overall_prevalence, group_sensitivity$Term), ]
+weighted_rank <- group_sensitivity[
+  order(-group_sensitivity$Weighted_prevalence, group_sensitivity$Term), ]
+
+top_k <- min(20L, nrow(group_sensitivity))
+rank_overlap <- length(intersect(head(raw_rank$Term, top_k),
+                                 head(weighted_rank$Term, top_k)))
+top_changed <- head(group_sensitivity, 12L)
+
+sensitivity_display <- data.frame(
+  Term = top_changed$Term,
+  Row_weighted = pct(top_changed$Overall_prevalence),
+  Group_weighted = pct(top_changed$Weighted_prevalence),
+  Change_percentage_points = round(top_changed$Change_pp, 2)
+)
+show_table(sensitivity_display,
+           "Terms with the largest changes under equal group weighting.")
+
+sensitivity_plot <- top_changed
+sensitivity_plot$Term <- factor(sensitivity_plot$Term,
+                                levels = rev(sensitivity_plot$Term))
+p_sensitivity <- ggplot(sensitivity_plot, aes(Change_pp, Term)) +
+  geom_col(fill = "#527A91", width = .72) +
+  geom_vline(xintercept = 0, color = "#52616B") +
+  labs(title = "Sensitivity of word prevalence to repeated text",
+       subtitle = "Group-weighted minus row-weighted prevalence",
+       x = "Change in percentage points", y = NULL)
+save_plot(p_sensitivity, "02_13_group_weight_sensitivity.png", height = 5.4)
+```
+
+The top `r top_k` word lists ranked by document prevalence overlap on `r rank_overlap` terms (`r pct(rank_overlap / top_k)`). The largest absolute prevalence change is observed for *`r top_changed$Term[1]`*, with a group-weighted-minus-row-weighted change of `r num(top_changed$Change_pp[1])` percentage points. The comparison reveals which recurring terms are most sensitive to duplicated message content. Even when rankings are relatively stable, repeated posts must be kept together in predictive validation to avoid leakage.
+
+A useful case-specific diagnostic is the promotional-looking token `ipodplayerpromo`, observed among repeated messages in the source data. The following check reports its training prevalence rather than automatically discarding every message containing it.
+
+```{r promotional-content-diagnostic}
+promo_row <- group_sensitivity[group_sensitivity$Term == "ipodplayerpromo",
+                              , drop = FALSE]
+promo_diagnostic <- if (nrow(promo_row)) {
+  paste0(
+    "The token 'ipodplayerpromo' occurs in ", promo_row$DF,
+    " training posts. Its row-weighted prevalence is ",
+    pct(promo_row$Overall_prevalence), ", compared with ",
+    pct(promo_row$Weighted_prevalence), " under equal group weighting. ",
+    "The difference is ", num(promo_row$Change_pp),
+    " percentage points. This comparison illustrates how repeated promotional ",
+    "text can alter an apparent language pattern; the token by itself does not ",
+    "establish the sender's intent."
+  )
+} else {
+  "The illustrative promotional token is not present in the retained training vocabulary."
+}
+```
+
+`r promo_diagnostic`
+
+# Outputs
+
+## Export tables, figures, and EDA settings
+
+The tables are stored in `outputs/tables/`; visualizations are stored in `outputs/figures/`. All output names begin with `02_` so they are distinguishable from the earlier data-audit outputs. The full lexical summary tables preserve counts, denominators through reported prevalence, and association measures for inspection; the report itself displays concise subsets.
+
+Stage 03 will consume the original audited data and split metadata independently, and will define the formal text preprocessing workflow.
+
+```{r export-tables}
+eda_tables <- list(
+  "02_score_summary.csv" = score_summary,
+  "02_score_distribution.csv" = score_distribution,
+  "02_class_distribution.csv" = class_distribution,
+  "02_text_length_full.csv" = length_summary_all,
+  "02_text_length_by_class_train.csv" = length_summary_class,
+  "02_social_media_markers_train.csv" = marker_summary,
+  "02_lexical_coverage_train.csv" = coverage_summary,
+  "02_unigram_statistics_train.csv" = unigram_stats,
+  "02_top_unigrams_train.csv" = top_unigrams,
+  "02_vocabulary_support_train.csv" = df_bands,
+  "02_class_word_prevalence_train.csv" = class_word_rank,
+  "02_unigram_contrasts_train.csv" = unigram_contrast,
+  "02_bigram_statistics_train.csv" = bigram_stats,
+  "02_top_bigrams_train.csv" = top_bigrams,
+  "02_bigram_contrasts_train.csv" = bigram_contrast,
+  "02_marketing_themes_train.csv" = theme_summary,
+  "02_group_weight_sensitivity_train.csv" = group_sensitivity
+)
+
+for (filename in names(eda_tables)) {
+  write.csv(eda_tables[[filename]], file.path(table_dir, filename),
+            row.names = FALSE, fileEncoding = "UTF-8", na = "")
+}
+
+eda_settings <- list(
+  audited_data_md5 = input_hashes[1],
+  split_manifest_md5 = input_hashes[2],
+  negative_cutoff = negative_cutoff,
+  lexical_scope = "Train",
+  training_n = n_train,
+  training_negative_n = n_negative_train,
+  training_comparison_n = n_comparison_train,
+  stopword_source = "tm::stopwords('english')",
+  stop_words = stop_words,
+  excluded_words = excluded_words,
+  negators_preserved = negators,
+  lexical_patterns = list(email = email_pattern, url = url_pattern,
+                          mention = mention_pattern, hashtag = hashtag_pattern,
+                          negation = negation_pattern),
+  unigram_contrast_min_df = min_df_unigram,
+  bigram_contrast_min_df = min_df_bigram,
+  theme_dictionary = theme_dictionary,
+  r_version = R.version.string,
+  package_versions = vapply(
+    required_packages, function(x) as.character(packageVersion(x)), character(1)
+  )
+)
+saveRDS(eda_settings, file.path(table_dir, "02_eda_settings.rds"))
+
+expected_figures <- c(
+  "02_01_sentiment_distribution.png", "02_02_class_distribution.png",
+  "02_03_text_length_distribution.png", "02_04_text_length_by_class.png",
+  "02_05_social_media_markers.png", "02_06_top_unigrams.png",
+  "02_07_vocabulary_sparsity.png", "02_08_class_word_prevalence.png",
+  "02_09_unigram_contrasts.png", "02_10_top_bigrams.png",
+  "02_11_bigram_contrasts.png", "02_12_marketing_themes.png",
+  "02_13_group_weight_sensitivity.png"
+)
+
+# Verify the derived outputs and confirm that Stage 01 files were not modified.
+output_paths <- c(file.path(table_dir, names(eda_tables)),
+                  file.path(table_dir, "02_eda_settings.rds"),
+                  file.path(figure_dir, expected_figures))
+stopifnot(
+  all(file.exists(output_paths)),
+  all(file.info(output_paths)$size > 0),
+  identical(readRDS(file.path(table_dir, "02_eda_settings.rds")), eda_settings),
+  identical(unname(tools::md5sum(input_paths)), input_hashes),
+  identical(audited_tweets[manifest_columns], split_manifest)
+)
+
+output_summary <- data.frame(
+  Output_type = c("CSV tables", "EDA settings (RDS)", "PNG figures"),
+  Count = c(length(eda_tables), 1L, length(expected_figures)),
+  Directory = c("outputs/tables/", "outputs/tables/", "outputs/figures/")
+)
+show_table(output_summary, "Generated exploratory analysis files.")
+```
+
+# Summary and next steps
+
+This exploratory analysis connects the human-annotated outcome, the characteristics of short social media messages, and the planned predictive feature representations.
+
+- **Sentiment measurement and imbalance:** the negative class comprises `r pct(counts_all[1] / n_all)` of the full sample, making accuracy alone an unsuitable performance target.
+- **Text characteristics:** the full sample has a median of `r median(audited_tweets$word_count)` word-like units per post. Surface markers in the training messages justify explicit handling of links, mentions, hashtags and negation.
+- **Vocabulary:** `r nrow(unigram_stats)` distinct retained unigrams and `r nrow(bigram_stats)` distinct retained bigrams illustrate the dimensionality and sparsity of lexical representations. The leading words describe frequently discussed content; class-normalized prevalence and smoothed contrasts distinguish which terms are relatively associated with a sentiment class.
+- **Marketing context:** the keyword screening illustrates how different forms of brand-related discussion may inform the design of a human review process, although the theme matches are not validated issue labels.
+- **Robustness:** `r rank_overlap` of the top `r top_k` document-prevalence terms remain in both the row-weighted and group-weighted lists. Repeated text can influence vocabulary summaries, reinforcing the importance of grouped validation.
+
+The next stage, **03 — Text Preprocessing**, will establish a cleaning and tokenization procedure, including the handling of URLs, mentions, hashtags, negation, stopwords, and any stemming comparison. Stage 04 will define feature-fitting rules for count, TF-IDF, and n-gram representations. Vocabulary and any data-dependent weighting must be estimated separately inside each training fold during model development.
+
+# References
+
+Massachusetts Institute of Technology OpenCourseWare. (2017). *15.071 The Analytics Edge: Turning Tweets Into Knowledge—An Introduction to Text Analytics*. Spring 2017. Apple sentiment-mining case and annotation protocol (`Unit5_Twitter.pdf`). [MIT OpenCourseWare](https://ocw.mit.edu/).
+
+Data source: `tweets.csv`, the annotated Apple-related Twitter dataset accompanying the case materials. This stage uses the audited CSV output and the accompanying CSV split manifest generated in Stage 01.

@@ -1,0 +1,1334 @@
+---
+title: "Identifying Negative Consumer Sentiment Toward Apple in Social Media Text"
+subtitle: "06 — Model Evaluation and Threshold Analysis"
+author: "Keman Xiang"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    highlight: tango
+    code_folding: show
+    self_contained: true
+params:
+  project_dir: ""
+---
+
+# Introduction
+
+## Research context
+
+Social media provides direct observations of how consumers discuss products, services and brand experiences. For Apple-related messages, sentiment classification can support brand monitoring by prioritizing posts that warrant human review. The project uses a historical sample of 1,181 Twitter posts, each rated by five human annotators. Their average sentiment score defines the binary classification event: **Negative** when `Avg <= -1`, with the remaining observations forming the **Non-negative** comparison class.
+
+Data preparation established a group-aware training and holdout partition, and five validation folds supported the development of lexical and predictive representations. The modeling stage compared penalized logistic regression, CART and random forest across eight text-feature specifications. Cross-validated Average Precision (AP) determined the primary workflow, while one selected configuration from each model family provides a comparative benchmark.
+
+The evaluation stage assesses the fitted workflows on the reserved holdout and translates predicted probabilities into actionable screening decisions. The ranking of negative messages, the accuracy of probability estimates and the review workload have distinct practical implications. A recall-oriented decision policy can identify more negative feedback, while a more selective threshold can reduce the volume of messages requiring review.
+
+## Evaluation questions
+
+1. How effectively do the selected workflows rank negative posts in the reserved holdout?
+2. How does an operational threshold selected using training out-of-fold predictions change recall, precision, classification errors and review workload relative to a probability cutoff of 0.50?
+3. What degree of sampling uncertainty surrounds the observed holdout performance?
+
+The evaluation combines ROC-AUC, Average Precision, Brier score, confusion-matrix measures and a group-aware bootstrap. The primary workflow remains the candidate selected by training cross-validation, and the classification thresholds are established using training out-of-fold probabilities before scoring the holdout.
+
+## Project structure
+
+| Stage | Input | Main output |
+|---|---|---|
+| 01 — Data Audit and Preparation | `tweets.csv` | Audited data and split IDs |
+| 02 — Exploratory Data Analysis | Audited data | Statistical summaries and lexical analysis |
+| 03 — Text Preprocessing | Audited data and split IDs | Cleaned text |
+| 04 — Text Feature Engineering | Cleaned text | Feature specifications and fold-specific feature objects |
+| 05 — Predictive Modeling | Training data and feature pipeline | Fitted workflows and CV results |
+| 06 — Model Evaluation | Fitted workflows and test data | Holdout metrics, thresholds, predictions and uncertainty estimates |
+| 07 — Interpretation and Marketing Implications | Evaluation results and fitted models | Lexical interpretation, error analysis and marketing implications |
+
+# Analytical environment and input
+
+## Required packages and settings
+
+The report uses **Matrix**, **glmnet**, **rpart** and **ranger** to apply the saved feature and model objects. Base R implements the evaluation metrics, threshold search and cluster bootstrap. **ggplot2**, **knitr** and **rmarkdown** support analytical presentation.
+
+Install packages:
+
+```{r install-packages, eval=FALSE}
+#install.packages(c("rmarkdown", "knitr", "Matrix", "glmnet",
+#                   "rpart", "ranger", "ggplot2"))
+```
+
+```{r setup, message=FALSE}
+required_packages <- c("rmarkdown", "knitr", "Matrix", "glmnet",
+                       "rpart", "ranger", "ggplot2")
+missing_packages <- required_packages[
+  !vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
+]
+if (length(missing_packages)) {
+  stop("Install the following R packages before knitting: ",
+       paste(missing_packages, collapse = ", "))
+}
+
+library(ggplot2)
+
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = TRUE,
+  fig.width = 8.2, fig.height = 4.8, dpi = 120,
+  fig.align = "center"
+)
+options(width = 100, scipen = 6)
+
+class_levels <- c("Negative", "Non-negative")
+model_labels <- c(
+  logistic = "Penalized logistic regression",
+  cart = "CART",
+  rf = "Random forest",
+  baseline = "Prevalence baseline"
+)
+model_colors <- c(
+  "Penalized logistic regression" = "#527A91",
+  "CART" = "#DDA461",
+  "Random forest" = "#4D8A73",
+  "Prevalence baseline" = "#87959B"
+)
+
+default_threshold <- 0.50
+beta_policy <- 2
+bootstrap_seed <- 606L
+bootstrap_reps <- 1000L
+
+theme_set(
+  theme_minimal(base_size = 12) +
+    theme(
+      panel.grid.minor = element_blank(),
+      plot.title.position = "plot",
+      plot.title = element_text(face = "bold", color = "#203748"),
+      plot.subtitle = element_text(color = "#52616B"),
+      legend.position = "bottom"
+    )
+)
+num <- function(x, digits = 3L) {
+  ifelse(is.na(x), "NA", formatC(x, digits = digits, format = "f"))
+}
+pct <- function(x, digits = 1L) {
+  ifelse(is.na(x), "NA",
+         paste0(formatC(100 * x, digits = digits, format = "f"), "%"))
+}
+show_table <- function(x, caption) {
+  knitr::kable(x, format = "html", row.names = FALSE, digits = 4,
+               caption = caption, escape = TRUE)
+}
+```
+
+The probability cutoff of 0.50 provides a conventional decision reference. The operational policy uses an F2 objective, which gives recall greater emphasis in the context of complaint screening. A fixed bootstrap seed and 1,000 valid cluster resamples support reproducible uncertainty estimates.
+
+## Load the saved modeling results and cleaned data
+
+The inputs are `outputs/data/model_bundle.rds` and `outputs/data/cleaned_tweets.csv`. The model bundle supplies the three fitted workflows, the primary workflow ID, training out-of-fold probabilities, the prediction function and the original holdout IDs. The cleaned CSV supplies the evaluation text, recorded outcome and group assignments.
+
+```{r load-inputs}
+find_project_root <- function(explicit_root = "") {
+  if (!is.null(explicit_root) && nzchar(explicit_root)) {
+    candidates <- normalizePath(explicit_root, mustWork = TRUE)
+  } else {
+    here <- normalizePath(getwd(), mustWork = TRUE)
+    candidates <- unique(c(here, dirname(here)))
+  }
+  required <- c("model_bundle.rds", "cleaned_tweets.csv")
+  for (root in candidates) {
+    paths <- file.path(root, "outputs", "data", required)
+    if (all(file.exists(paths) & !dir.exists(paths))) return(root)
+  }
+  stop("Required inputs were not found. Knit Stage 03 and Stage 05 ",
+       "or specify the project root in params$project_dir.")
+}
+
+project_root <- find_project_root(params$project_dir)
+data_dir <- file.path(project_root, "outputs", "data")
+model_path <- file.path(data_dir, "model_bundle.rds")
+cleaned_path <- file.path(data_dir, "cleaned_tweets.csv")
+
+model_md5 <- unname(tools::md5sum(model_path))
+cleaned_md5 <- unname(tools::md5sum(cleaned_path))
+model_bundle <- readRDS(model_path)
+
+required_bundle <- c(
+  "schema_version", "primary_model_key", "primary_candidate_id",
+  "selected_spec", "workflows", "predict_workflow", "cv_results", "winners",
+  "baseline_cv", "oof_predictions", "training_prevalence",
+  "training_ids", "holdout_ids", "metadata"
+)
+stopifnot(
+  all(required_bundle %in% names(model_bundle)),
+  identical(model_bundle$schema_version, 1L),
+  identical(model_bundle$metadata$class_levels, class_levels),
+  identical(model_bundle$metadata$event_level, "Negative"),
+  identical(model_bundle$metadata$n_folds, 5L),
+  is.function(model_bundle$predict_workflow),
+  setequal(names(model_bundle$workflows), c("logistic", "cart", "rf"))
+)
+
+if (!identical(cleaned_md5, model_bundle$metadata$cleaned_input_md5)) {
+  stop("The cleaned CSV differs from the input used to fit the models. ",
+       "Use the matching cleaned_tweets.csv and model_bundle.rds, ",
+       "or rerun the upstream feature and modeling stages.")
+}
+
+cleaned_types <- c(
+  tweet_id = "integer", Negative = "character", text_group = "character",
+  partition = "character", cv_fold = "integer",
+  clean_text = "character", token_stream = "character",
+  stemmed_text = "character", stemmed_stream = "character",
+  clean_token_count = "integer", empty_text = "logical"
+)
+
+cleaned <- read.csv(
+  cleaned_path, colClasses = cleaned_types, stringsAsFactors = FALSE,
+  fileEncoding = "UTF-8", na.strings = "", check.names = FALSE,
+  strip.white = FALSE, comment.char = "", fill = FALSE, row.names = NULL
+)
+stopifnot(
+  identical(names(cleaned), names(cleaned_types)),
+  identical(cleaned$tweet_id, seq_len(nrow(cleaned))),
+  !anyNA(cleaned[c("tweet_id", "Negative", "text_group", "partition",
+                   "clean_token_count", "empty_text")]),
+  all(cleaned$Negative %in% class_levels),
+  all(cleaned$partition %in% c("Train", "Test")),
+  all(nzchar(cleaned$text_group)),
+  all(cleaned$clean_token_count >= 0L),
+  identical(cleaned$empty_text, cleaned$clean_token_count == 0L)
+)
+
+# Empty lexical strings and missing test-fold IDs have distinct meanings.
+text_columns <- c("clean_text", "token_stream",
+                  "stemmed_text", "stemmed_stream")
+for (column in text_columns) {
+  blank <- is.na(cleaned[[column]])
+  stopifnot(all(cleaned$clean_token_count[blank] == 0L))
+  cleaned[[column]][blank] <- ""
+  stopifnot(identical(!nzchar(cleaned[[column]]), cleaned$empty_text))
+}
+
+cleaned$Negative <- factor(cleaned$Negative, levels = class_levels)
+training_metadata <- cleaned[cleaned$partition == "Train",
+                              c("tweet_id", "Negative", "text_group", "cv_fold"),
+                              drop = FALSE]
+test <- cleaned[cleaned$partition == "Test", , drop = FALSE]
+
+stopifnot(
+  identical(training_metadata$tweet_id, model_bundle$training_ids),
+  identical(test$tweet_id, model_bundle$holdout_ids),
+  length(intersect(training_metadata$tweet_id, test$tweet_id)) == 0L,
+  length(intersect(training_metadata$text_group, test$text_group)) == 0L,
+  all(training_metadata$cv_fold %in% seq_len(model_bundle$metadata$n_folds)),
+  all(is.na(test$cv_fold)),
+  all(table(training_metadata$Negative) > 0L),
+  all(table(test$Negative) > 0L),
+  abs(mean(training_metadata$Negative == "Negative") -
+        model_bundle$training_prevalence) < 1e-12
+)
+
+workflows <- model_bundle$workflows
+winners <- model_bundle$winners
+primary_key <- model_bundle$primary_model_key
+primary_id <- model_bundle$primary_candidate_id
+baseline_id <- "prevalence_baseline"
+model_keys <- c(primary_key, setdiff(names(workflows), primary_key), "baseline")
+
+stopifnot(
+  primary_key %in% names(workflows),
+  identical(workflows[[primary_key]]$candidate_id, primary_id),
+  identical(workflows[[primary_key]]$selected_spec, model_bundle$selected_spec),
+  !anyDuplicated(winners$model_key),
+  setequal(winners$model_key, names(workflows))
+)
+for (key in names(workflows)) {
+  w <- workflows[[key]]
+  stopifnot(
+    identical(w$model_key, key),
+    identical(w$feature_fit$fit_ids, model_bundle$training_ids),
+    identical(w$candidate_id, winners$candidate_id[winners$model_key == key]),
+    identical(w$model_fit$event_level, "Negative"),
+    identical(w$model_fit$feature_ids, w$feature_fit$vocabulary$feature_id)
+  )
+}
+
+n_train <- nrow(training_metadata)
+n_test <- nrow(test)
+input_summary <- data.frame(
+  Item = c("Audited observations", "Training observations",
+           "Reserved evaluation observations", "Fitted model families",
+           "Primary workflow", "Primary feature specification"),
+  Value = c(nrow(cleaned), n_train, n_test, length(workflows),
+            unname(model_labels[primary_key]),
+            model_bundle$selected_spec$spec_id)
+)
+show_table(input_summary, "Aligned inputs and selected predictive workflow.")
+```
+
+The cleaned data contain `r nrow(cleaned)` annotated posts. The evaluation uses the saved holdout of `r n_test` observations and the three model families fitted on the `r n_train` training records. The primary workflow is **`r unname(model_labels[primary_key])`**, using the **`r model_bundle$selected_spec$spec_id`** representation. The input checksum and observation-ID checks establish continuity with the modeling stage.
+
+## Verify the training out-of-fold prediction interface
+
+The stored out-of-fold probabilities correspond to one assessment prediction per training record for each model-family winner and for the prevalence baseline. Their observation IDs, fold assignments and sentiment outcomes are aligned with the original training metadata.
+
+```{r verify-oof}
+oof <- model_bundle$oof_predictions
+required_oof <- c("candidate_id", "model_key", "spec_id", "fold",
+                  "tweet_id", "truth", "p_negative")
+stopifnot(
+  all(required_oof %in% names(oof)),
+  nrow(oof) == n_train * length(model_keys),
+  !anyNA(oof[required_oof]),
+  setequal(oof$model_key, model_keys),
+  !anyDuplicated(oof[c("model_key", "tweet_id")]),
+  all(is.finite(oof$p_negative)),
+  all(oof$p_negative >= 0 & oof$p_negative <= 1),
+  all(oof$truth %in% class_levels)
+)
+
+for (key in model_keys) {
+  z <- oof[oof$model_key == key, , drop = FALSE]
+  idx <- match(z$tweet_id, training_metadata$tweet_id)
+  stopifnot(
+    nrow(z) == n_train, !anyNA(idx),
+    setequal(z$tweet_id, training_metadata$tweet_id),
+    all(z$truth == as.character(training_metadata$Negative[idx])),
+    all(z$fold == training_metadata$cv_fold[idx])
+  )
+
+  if (key == "baseline") {
+    stopifnot(all(z$candidate_id == baseline_id))
+    for (k in seq_len(model_bundle$metadata$n_folds)) {
+      analysis_prevalence <- mean(
+        training_metadata$Negative[training_metadata$cv_fold != k] == "Negative"
+      )
+      stopifnot(all(abs(z$p_negative[z$fold == k] -
+                          analysis_prevalence) < 1e-12))
+    }
+  } else {
+    stopifnot(
+      all(z$candidate_id == workflows[[key]]$candidate_id),
+      all(z$spec_id == workflows[[key]]$selected_spec$spec_id)
+    )
+  }
+}
+```
+
+The four prediction series cover every training observation exactly once per workflow. These assessment-fold scores provide the evidence for selecting the operational thresholds.
+
+# Evaluation metrics and operational threshold
+
+## Ranking and probability metrics
+
+The evaluation measures both discrimination and the quality of predicted probabilities. For binary outcomes $y_i$ and predicted negative-sentiment probabilities $p_i$, the project computes:
+
+| Metric | Interpretation |
+|---|---|
+| ROC-AUC | Ranking probability for a negative post relative to a comparison post, with half credit for ties |
+| Average Precision (AP) | Precision weighted by successive increments in recall |
+| Brier score | Mean squared difference between predicted event probability and observed binary outcome |
+
+The precision-recall representation is particularly informative for the minority negative class. At each distinct score threshold, the precision-recall curve describes the concentration of negative posts among messages selected for review. Average Precision is calculated as
+
+$$
+\mathrm{AP} = \sum_{j=1}^{J}(R_j-R_{j-1})P_j.
+$$
+
+The ROC area uses the trapezoidal integral of true-positive rate over false-positive rate. Tied scores enter at the same threshold. The Brier score evaluates the squared probability error:
+
+$$
+\mathrm{Brier}=\frac{1}{N}\sum_{i=1}^{N}(p_i-y_i)^2.
+$$
+
+## Classification and review-policy metrics
+
+A post is flagged as Negative when its predicted probability meets or exceeds the chosen threshold. The four confusion-matrix categories distinguish correctly identified negative messages (TP), incorrectly flagged comparison messages (FP), missed negative messages (FN) and correctly unflagged comparison messages (TN).
+
+| Metric | Definition |
+|---|---|
+| Accuracy | (TP + TN) / N |
+| Precision | TP / (TP + FP) |
+| Recall / Sensitivity | TP / (TP + FN) |
+| Specificity | TN / (TN + FP) |
+| Balanced accuracy | (Recall + Specificity) / 2 |
+| F1 | 2TP / (2TP + FP + FN) |
+| F2 | 5TP / (5TP + FP + 4FN) |
+| Review rate | (TP + FP) / N |
+
+The F2 score uses $\beta=2$ in the generalized F-measure:
+
+$$
+F_\beta=\frac{(1+\beta^2)\,TP}
+{(1+\beta^2)\,TP+\beta^2\,FN+FP}.
+$$
+
+F2 places greater emphasis on capturing negative feedback. This is a screening-oriented operating policy; a deployment decision would incorporate actual customer-service capacity and the economic consequences of missed complaints and unnecessary reviews.
+
+## Implement consistent evaluation functions
+
+Ranking metrics group tied probabilities into common threshold steps. Classification metrics use the same event definition and flagging rule throughout the project. Precision is recorded as missing when a threshold produces zero flagged messages; F1 and F2 are calculated directly from confusion counts. The starting precision of one serves as the conventional plotting endpoint of a precision-recall curve.
+
+```{r evaluation-functions}
+validate_event <- function(truth, probability) {
+  truth <- as.character(truth)
+  stopifnot(
+    length(truth) == length(probability), length(truth) > 1L,
+    !anyNA(truth), all(truth %in% class_levels),
+    all(is.finite(probability)),
+    all(probability >= 0 & probability <= 1)
+  )
+  y <- as.integer(truth == "Negative")
+  stopifnot(sum(y) > 0L, sum(y) < length(y))
+  y
+}
+
+safe_ratio <- function(numerator, denominator) {
+  ifelse(denominator > 0, numerator / denominator, NA_real_)
+}
+
+count_metrics <- function(tp, fp, tn, fn) {
+  n <- tp + fp + tn + fn
+  recall <- safe_ratio(tp, tp + fn)
+  specificity <- safe_ratio(tn, tn + fp)
+
+  data.frame(
+    TP = tp, FP = fp, TN = tn, FN = fn,
+    flagged_n = tp + fp,
+    accuracy = safe_ratio(tp + tn, n),
+    precision = safe_ratio(tp, tp + fp),
+    recall = recall,
+    specificity = specificity,
+    balanced_accuracy = (recall + specificity) / 2,
+    f1 = safe_ratio(2 * tp, 2 * tp + fp + fn),
+    f2 = safe_ratio(5 * tp, 5 * tp + fp + 4 * fn),
+    review_rate = safe_ratio(tp + fp, n)
+  )
+}
+
+threshold_curve <- function(truth, probability) {
+  y <- validate_event(truth, probability)
+  ord <- order(probability, decreasing = TRUE, method = "radix")
+  scores <- probability[ord]
+  ys <- y[ord]
+  ends <- c(which(diff(scores) != 0), length(scores))
+
+  # Inf gives the initial endpoint with zero flagged observations.
+  tp <- c(0, cumsum(ys)[ends])
+  fp <- c(0, ends - cumsum(ys)[ends])
+  tn <- sum(y == 0L) - fp
+  fn <- sum(y == 1L) - tp
+
+  result <- cbind(
+    data.frame(threshold = c(Inf, scores[ends])),
+    count_metrics(tp, fp, tn, fn)
+  )
+  result$fpr <- safe_ratio(result$FP, result$FP + result$TN)
+  result$precision_plot <- ifelse(result$flagged_n == 0L, 1, result$precision)
+  result
+}
+
+ranking_metrics <- function(truth, probability) {
+  y <- validate_event(truth, probability)
+  curve <- threshold_curve(truth, probability)
+  nr <- nrow(curve)
+
+  ap <- sum(diff(curve$recall) * curve$precision[-1L])
+  auc <- sum(diff(curve$fpr) *
+               (curve$recall[-1L] + curve$recall[-nr]) / 2)
+
+  # Independent rank formula verifies the tied-score ROC calculation.
+  ranks <- rank(probability, ties.method = "average")
+  rank_auc <- (sum(ranks[y == 1L]) -
+                 sum(y) * (sum(y) + 1) / 2) / (sum(y) * sum(y == 0L))
+  stopifnot(abs(auc - rank_auc) < 1e-10)
+
+  c(AP = ap, ROC_AUC = auc, Brier = mean((probability - y)^2))
+}
+
+evaluate_cutoff <- function(truth, probability, threshold) {
+  y <- validate_event(truth, probability)
+  stopifnot(length(threshold) == 1L, is.finite(threshold),
+            threshold >= 0, threshold <= 1)
+  flagged <- probability >= threshold
+
+  result <- count_metrics(
+    tp = sum(flagged & y == 1L),
+    fp = sum(flagged & y == 0L),
+    tn = sum(!flagged & y == 0L),
+    fn = sum(!flagged & y == 1L)
+  )
+  cbind(data.frame(threshold = threshold), result)
+}
+
+select_cutoff <- function(truth, probability) {
+  grid <- threshold_curve(truth, probability)
+  candidates <- grid[is.finite(grid$threshold), , drop = FALSE]
+  stopifnot(nrow(candidates) > 0L, all(is.finite(candidates$f2)))
+
+  # Maximize F2; ties select the highest threshold (fewer review flags).
+  top <- max(candidates$f2)
+  tied <- candidates[abs(candidates$f2 - top) <= 1e-12, , drop = FALSE]
+  tied[which.max(tied$threshold), , drop = FALSE]
+}
+
+# Controlled checks for ties, zero flags, threshold equality and all flags.
+probe_truth <- c("Negative", "Non-negative", "Negative", "Non-negative")
+probe_p <- c(0.9, 0.7, 0.7, 0.1)
+probe_rank <- ranking_metrics(probe_truth, probe_p)
+probe_constant <- ranking_metrics(probe_truth, rep(0.4, 4L))
+probe_decision <- evaluate_cutoff(probe_truth, probe_p, 0.7)
+probe_empty <- evaluate_cutoff(probe_truth, rep(0.4, 4L), 0.5)
+probe_all <- evaluate_cutoff(probe_truth, rep(0.4, 4L), 0)
+probe_choice <- select_cutoff(probe_truth, probe_p)
+
+stopifnot(
+  abs(probe_rank[["AP"]] - 5 / 6) < 1e-12,
+  abs(probe_rank[["ROC_AUC"]] - 0.875) < 1e-12,
+  abs(probe_constant[["AP"]] - 0.5) < 1e-12,
+  abs(probe_constant[["ROC_AUC"]] - 0.5) < 1e-12,
+  probe_decision$TP == 2L, probe_decision$FP == 1L,
+  probe_decision$TN == 1L, probe_decision$FN == 0L,
+  abs(probe_decision$f2 - 10 / 11) < 1e-12,
+  probe_empty$flagged_n == 0L, is.na(probe_empty$precision),
+  probe_empty$f2 == 0,
+  probe_all$review_rate == 1, probe_all$recall == 1,
+  abs(probe_choice$threshold - 0.7) < 1e-12
+)
+```
+
+The controlled example verifies that a message with a score equal to the threshold is flagged and that tied scores produce the intended AP and ROC-AUC. The zero-review and full-review checks establish the behavior of extreme policies.
+
+The next check reproduces the cross-validation ranking metrics stored in Stage 05 using each workflow's assessment-fold predictions. This aligns the numerical definitions used in model selection and final evaluation.
+
+```{r verify-cv-metrics}
+for (key in model_keys) {
+  z <- oof[oof$model_key == key, , drop = FALSE]
+  fold_values <- vapply(seq_len(model_bundle$metadata$n_folds), function(k) {
+    part <- z[z$fold == k, , drop = FALSE]
+    ranking_metrics(part$truth, part$p_negative)
+  }, numeric(3))
+  measured <- rowMeans(fold_values)
+  reference <- if (key == "baseline") {
+    model_bundle$baseline_cv
+  } else {
+    winners[winners$model_key == key, , drop = FALSE]
+  }
+
+  expected <- c(reference$mean_ap, reference$mean_auc, reference$mean_brier)
+  stopifnot(max(abs(unname(measured) - expected)) < 1e-10)
+}
+```
+
+All saved family-winner and baseline CV means are reproduced from the assessment-fold probabilities. The evaluation therefore uses the same ranking definitions that determined the primary workflow.
+
+# Select operational thresholds using training evidence
+
+## Recall-oriented threshold selection
+
+For each selected model family, the project evaluates F2 at the distinct training out-of-fold probability thresholds. Each candidate preserves the complete training prediction series, and tied scores receive the same decision. The threshold maximizing F2 is selected; an exact tie favors the highest cutoff, reducing review workload for equivalent F2 performance.
+
+The prevalence baseline uses the conventional cutoff of 0.50. The selected model thresholds remain fixed during the holdout evaluation.
+
+```{r lock-thresholds}
+threshold_choices <- do.call(rbind, lapply(model_keys, function(key) {
+  z <- oof[oof$model_key == key, , drop = FALSE]
+
+  if (key == "baseline") {
+    chosen <- evaluate_cutoff(z$truth, z$p_negative, default_threshold)
+    rule <- "Prevalence baseline at 0.50"
+  } else {
+    selected <- select_cutoff(z$truth, z$p_negative)
+    chosen <- evaluate_cutoff(z$truth, z$p_negative, selected$threshold)
+    rule <- "OOF maximum F2"
+  }
+
+  data.frame(
+    model_key = key,
+    candidate_id = unique(z$candidate_id),
+    rule = rule,
+    chosen,
+    stringsAsFactors = FALSE
+  )
+}))
+rownames(threshold_choices) <- NULL
+
+stopifnot(
+  identical(threshold_choices$model_key, model_keys),
+  all(is.finite(threshold_choices$threshold)),
+  all(threshold_choices$threshold >= 0 & threshold_choices$threshold <= 1)
+)
+
+primary_threshold <- threshold_choices$threshold[
+  threshold_choices$model_key == primary_key
+]
+stopifnot(length(primary_threshold) == 1L)
+
+threshold_display <- data.frame(
+  Model = unname(model_labels[threshold_choices$model_key]),
+  Rule = threshold_choices$rule,
+  Threshold = num(threshold_choices$threshold, 4),
+  Precision = pct(threshold_choices$precision),
+  Recall = pct(threshold_choices$recall),
+  F2 = num(threshold_choices$f2),
+  Review_rate = pct(threshold_choices$review_rate)
+)
+show_table(threshold_display, "Fixed threshold policies from training OOF predictions.")
+```
+
+The primary workflow's selected probability threshold is **`r num(primary_threshold, 4)`**. At this operating point, the training out-of-fold F2 score is `r num(threshold_choices$f2[threshold_choices$model_key == primary_key])`, with recall of `r pct(threshold_choices$recall[threshold_choices$model_key == primary_key])` and an estimated review rate of `r pct(threshold_choices$review_rate[threshold_choices$model_key == primary_key])`. The threshold values are carried forward at their full numerical precision.
+
+## Examine the review trade-off
+
+The following figure illustrates the primary workflow's training out-of-fold threshold sweep. Recall, precision, F2 and review rate vary as the decision boundary changes. The two vertical lines identify the selected F2 threshold and the reference cutoff of 0.50.
+
+```{r threshold-tradeoff}
+primary_oof <- oof[oof$model_key == primary_key, , drop = FALSE]
+primary_oof_curve <- threshold_curve(primary_oof$truth, primary_oof$p_negative)
+finite_curve <- primary_oof_curve[is.finite(primary_oof_curve$threshold), ,
+                                 drop = FALSE]
+
+# Include the endpoints and reference threshold in the plotted policy grid.
+extra_cutoffs <- c(0, default_threshold, 1)
+extra_points <- do.call(rbind, lapply(extra_cutoffs, function(t) {
+  z <- evaluate_cutoff(primary_oof$truth, primary_oof$p_negative, t)
+  z$fpr <- safe_ratio(z$FP, z$FP + z$TN)
+  z$precision_plot <- ifelse(z$flagged_n == 0L, 1, z$precision)
+  z
+}))
+policy_points <- rbind(finite_curve, extra_points)
+policy_points <- policy_points[!duplicated(policy_points$threshold), ]
+policy_points <- policy_points[order(policy_points$threshold), ]
+
+threshold_plot <- do.call(rbind, lapply(
+  c("precision", "recall", "f2", "review_rate"), function(metric) {
+    data.frame(
+      threshold = policy_points$threshold,
+      Metric = metric,
+      Value = policy_points[[metric]]
+    )
+  }
+))
+threshold_plot <- threshold_plot[is.finite(threshold_plot$Value), ]
+threshold_plot$Metric <- factor(
+  threshold_plot$Metric,
+  levels = c("precision", "recall", "f2", "review_rate"),
+  labels = c("Precision", "Recall", "F2", "Review rate")
+)
+
+ggplot(threshold_plot, aes(threshold, Value, color = Metric)) +
+  geom_step(direction = "vh", linewidth = 0.8) +
+  geom_vline(xintercept = default_threshold, color = "#87959B",
+             linetype = "dashed", linewidth = 0.7) +
+  geom_vline(xintercept = primary_threshold, color = "#B44740",
+             linewidth = 0.7) +
+  scale_color_manual(values = c(
+    "Precision" = "#527A91", "Recall" = "#4D8A73",
+    "F2" = "#DDA461", "Review rate" = "#9B84B3"
+  )) +
+  scale_x_continuous(limits = c(0, 1)) +
+  scale_y_continuous(limits = c(0, 1), labels = function(x) pct(x, 0)) +
+  labs(
+    title = "Threshold and review-workload trade-off",
+    subtitle = "Training OOF scores; red = selected F2 cutoff, dashed = 0.50",
+    x = "Negative-probability threshold", y = "Metric value", color = NULL
+  )
+
+oof_default <- evaluate_cutoff(primary_oof$truth, primary_oof$p_negative,
+                                default_threshold)
+oof_locked <- evaluate_cutoff(primary_oof$truth, primary_oof$p_negative,
+                               primary_threshold)
+```
+
+On the training out-of-fold series, the reference cutoff flags `r pct(oof_default$review_rate)` of messages and captures `r pct(oof_default$recall)` of negative posts. The F2-selected policy flags `r pct(oof_locked$review_rate)` of messages and captures `r pct(oof_locked$recall)`, with precision of `r pct(oof_locked$precision)`. These quantities characterize the proposed resource-allocation policy using training evidence.
+
+The primary threshold and the family-specific benchmark thresholds are now locked for the independent evaluation.
+
+# Evaluate the reserved holdout
+
+## Apply the fitted workflows
+
+The holdout contains the original test IDs, their observed sentiment labels and the cleaned boundary-aware token streams. Each saved workflow applies its full-training vocabulary, feature weighting and classifier through the reusable prediction function. The prevalence baseline assigns every test post the negative-class prevalence observed in the training partition.
+
+```{r predict-holdout}
+test_inputs <- test[c("tweet_id", "token_stream", "stemmed_stream")]
+n_test_negative <- sum(test$Negative == "Negative")
+test_prevalence <- n_test_negative / n_test
+
+test_probabilities <- do.call(rbind, lapply(model_keys, function(key) {
+  if (key == "baseline") {
+    predicted <- data.frame(
+      tweet_id = test$tweet_id,
+      p_negative = rep(model_bundle$training_prevalence, n_test),
+      nonzero_features = rep(NA_integer_, n_test)
+    )
+    candidate_id <- baseline_id
+    spec_id <- "baseline"
+  } else {
+    workflow <- workflows[[key]]
+    predicted <- model_bundle$predict_workflow(workflow, test_inputs)
+    candidate_id <- workflow$candidate_id
+    spec_id <- workflow$selected_spec$spec_id
+  }
+
+  idx <- match(predicted$tweet_id, test$tweet_id)
+  stopifnot(
+    nrow(predicted) == n_test,
+    !anyNA(idx), !anyDuplicated(predicted$tweet_id),
+    identical(predicted$tweet_id, test$tweet_id),
+    all(is.finite(predicted$p_negative)),
+    all(predicted$p_negative >= 0 & predicted$p_negative <= 1)
+  )
+  if (key != "baseline") {
+    stopifnot(!anyNA(predicted$nonzero_features),
+              all(predicted$nonzero_features >= 0L))
+  }
+
+  threshold <- threshold_choices$threshold[threshold_choices$model_key == key]
+  flagged <- predicted$p_negative >= threshold
+  flagged_default <- predicted$p_negative >= default_threshold
+  truth <- as.character(test$Negative[idx])
+  event <- truth == "Negative"
+
+  data.frame(
+    model_key = key,
+    candidate_id = candidate_id,
+    spec_id = spec_id,
+    tweet_id = predicted$tweet_id,
+    text_group = test$text_group[idx],
+    truth = truth,
+    p_negative = predicted$p_negative,
+    nonzero_features = predicted$nonzero_features,
+    policy_threshold = threshold,
+    predicted_label = ifelse(flagged, "Negative", "Non-negative"),
+    predicted_default = ifelse(flagged_default, "Negative", "Non-negative"),
+    error_type = ifelse(flagged & event, "TP",
+                 ifelse(flagged & !event, "FP",
+                 ifelse(!flagged & event, "FN", "TN"))),
+    stringsAsFactors = FALSE
+  )
+}))
+rownames(test_probabilities) <- NULL
+
+stopifnot(
+  nrow(test_probabilities) == n_test * length(model_keys),
+  !anyDuplicated(test_probabilities[c("model_key", "tweet_id")]),
+  all(table(test_probabilities$model_key) == n_test),
+  all(test_probabilities$tweet_id %in% model_bundle$holdout_ids),
+  length(intersect(test_probabilities$tweet_id, model_bundle$training_ids)) == 0L,
+  all(test_probabilities$truth ==
+        as.character(test$Negative[match(test_probabilities$tweet_id,
+                                         test$tweet_id)]))
+)
+
+test_primary <- test_probabilities[test_probabilities$model_key == primary_key, ,
+                                   drop = FALSE]
+test_input_summary <- data.frame(
+  Class = class_levels,
+  Test_n = as.integer(table(test$Negative)),
+  Share = pct(as.integer(table(test$Negative)) / n_test)
+)
+show_table(test_input_summary, "Reserved holdout outcome distribution.")
+```
+
+The reserved holdout contains `r n_test_negative` negative posts and `r n_test - n_test_negative` comparison posts, giving a negative prevalence of `r pct(test_prevalence)`. Every fitted workflow returns one probability per held-out observation. The primary representation also includes `r sum(test_primary$nonzero_features == 0L)` zero-feature posts, which remain in the evaluation.
+
+## Threshold-independent performance
+
+A comparison of Average Precision, ROC-AUC and Brier score summarizes ranking and probability performance on the same holdout. The training CV means provide context for the validation-to-holdout differences. The selected primary workflow retains its original model-selection status throughout the evaluation.
+
+```{r holdout-ranking}
+ranking_results <- do.call(rbind, lapply(model_keys, function(key) {
+  z <- test_probabilities[test_probabilities$model_key == key, , drop = FALSE]
+  metrics <- ranking_metrics(z$truth, z$p_negative)
+
+  cv <- if (key == "baseline") {
+    model_bundle$baseline_cv
+  } else {
+    winners[winners$model_key == key, , drop = FALSE]
+  }
+
+  data.frame(
+    model_key = key, candidate_id = unique(z$candidate_id),
+    spec_id = unique(z$spec_id),
+    cv_mean_ap = cv$mean_ap,
+    test_ap = unname(metrics["AP"]),
+    test_auc = unname(metrics["ROC_AUC"]),
+    test_brier = unname(metrics["Brier"]),
+    stringsAsFactors = FALSE
+  )
+}))
+rownames(ranking_results) <- NULL
+
+primary_ranking <- ranking_results[ranking_results$model_key == primary_key, ,
+                                   drop = FALSE]
+baseline_ranking <- ranking_results[ranking_results$model_key == "baseline", ,
+                                    drop = FALSE]
+stopifnot(
+  abs(baseline_ranking$test_ap - test_prevalence) < 1e-12,
+  abs(baseline_ranking$test_auc - 0.5) < 1e-12
+)
+
+ranking_display <- data.frame(
+  Model = unname(model_labels[ranking_results$model_key]),
+  Role = ifelse(ranking_results$model_key == primary_key, "Primary",
+                ifelse(ranking_results$model_key == "baseline",
+                       "Reference", "Family benchmark")),
+  Feature = ranking_results$spec_id,
+  CV_mean_AP = ranking_results$cv_mean_ap,
+  Test_AP = ranking_results$test_ap,
+  Test_ROC_AUC = ranking_results$test_auc,
+  Test_Brier = ranking_results$test_brier
+)
+show_table(ranking_display, "Holdout discrimination and probability accuracy.")
+```
+
+The primary workflow achieves a holdout Average Precision of **`r num(primary_ranking$test_ap)`**, ROC-AUC of **`r num(primary_ranking$test_auc)`** and Brier score of **`r num(primary_ranking$test_brier)`**. The constant-probability baseline has AP equal to the holdout prevalence (`r num(baseline_ranking$test_ap)`).
+
+The primary workflow's AP difference relative to that reference is `r num(primary_ranking$test_ap - baseline_ranking$test_ap)`. Its change from mean training CV AP to holdout AP is `r num(primary_ranking$test_ap - primary_ranking$cv_mean_ap)`. Together, these values characterize the ranking performance achieved on the unseen holdout and the variation between development and evaluation samples.
+
+## Receiver operating characteristic (ROC) curves
+
+The ROC curve traces the relationship between negative-post recall and the false-positive rate among comparison posts. Curves nearer the upper-left corner indicate stronger separation between the two classes across the available decision cutoffs. The diagonal represents the ranking behavior of constant or random scores.
+
+```{r holdout-curves}
+curve_results <- do.call(rbind, lapply(model_keys, function(key) {
+  z <- test_probabilities[test_probabilities$model_key == key, , drop = FALSE]
+  data.frame(model_key = key,
+             threshold_curve(z$truth, z$p_negative),
+             stringsAsFactors = FALSE)
+}))
+rownames(curve_results) <- NULL
+
+curve_plot <- curve_results[curve_results$model_key != "baseline", ,
+                            drop = FALSE]
+curve_plot$Model <- factor(
+  unname(model_labels[curve_plot$model_key]),
+  levels = unname(model_labels[model_keys[model_keys != "baseline"]])
+)
+
+# The threshold-sorted records follow the ROC path, including tied scores.
+ggplot(curve_plot, aes(fpr, recall, color = Model, group = Model)) +
+  geom_abline(slope = 1, intercept = 0, color = "#87959B",
+              linetype = "dashed", linewidth = 0.6) +
+  geom_path(linewidth = 0.95, alpha = 0.9) +
+  scale_color_manual(values = model_colors) +
+  scale_x_continuous(limits = c(0, 1), labels = function(x) pct(x, 0)) +
+  scale_y_continuous(limits = c(0, 1), labels = function(x) pct(x, 0)) +
+  coord_equal() +
+  labs(title = "Receiver operating characteristic curves",
+       subtitle = "Reserved holdout; Negative is the event of interest",
+       x = "False-positive rate", y = "True-positive rate", color = NULL)
+```
+
+The ROC curves visualize the ranking separation underlying the reported AUC values. At a given false-positive rate, a higher true-positive rate means that the screening system captures a larger share of actual negative messages.
+
+## Precision-recall (PR) curves
+
+For the imbalanced sentiment outcome, the PR curve directly relates the proportion of correctly identified negative messages among flagged posts to the share of actual negative posts captured. The horizontal reference equals the observed prevalence of the negative class.
+
+```{r precision-recall-plot}
+# Vertical-then-horizontal steps correspond to the stated AP convention.
+ggplot(curve_plot, aes(recall, precision_plot, color = Model, group = Model)) +
+  geom_hline(yintercept = test_prevalence, color = "#87959B",
+             linetype = "dashed", linewidth = 0.6) +
+  geom_step(direction = "vh", linewidth = 0.95, alpha = 0.9) +
+  scale_color_manual(values = model_colors) +
+  scale_x_continuous(limits = c(0, 1), labels = function(x) pct(x, 0)) +
+  scale_y_continuous(limits = c(0, 1), labels = function(x) pct(x, 0)) +
+  coord_equal() +
+  labs(title = "Precision-recall curves",
+       subtitle = "Reserved holdout; dashed line shows negative prevalence",
+       x = "Recall of negative posts", y = "Precision among flagged posts",
+       color = NULL)
+```
+
+Precision-recall curves describe the concentration of negative messages at different levels of detection. Their shapes are especially relevant when a review team prioritizes messages with the highest estimated risk.
+
+To summarize probability accuracy alongside ranking, the following table groups the primary workflow's holdout scores into five fixed probability intervals. Each occupied interval reports its mean predicted probability and observed negative frequency. Bins with more observations provide stronger empirical support for the displayed comparison.
+
+```{r probability-calibration}
+calibration_bins <- cut(test_primary$p_negative,
+                        breaks = seq(0, 1, by = 0.2),
+                        include.lowest = TRUE, right = TRUE)
+calibration_summary <- do.call(rbind, lapply(levels(calibration_bins), function(b) {
+  idx <- which(calibration_bins == b)
+  if (!length(idx)) return(NULL)
+  data.frame(
+    Probability_interval = b,
+    Posts = length(idx),
+    Mean_predicted_probability = mean(test_primary$p_negative[idx]),
+    Observed_negative_share = mean(test_primary$truth[idx] == "Negative")
+  )
+}))
+rownames(calibration_summary) <- NULL
+calibration_display <- calibration_summary
+calibration_display$Mean_predicted_probability <-
+  pct(calibration_display$Mean_predicted_probability)
+calibration_display$Observed_negative_share <-
+  pct(calibration_display$Observed_negative_share)
+show_table(calibration_display, "Primary workflow: grouped probability accuracy.")
+```
+
+The occupied probability intervals compare model probabilities with realized negative-post frequencies in the holdout. The Brier score integrates squared prediction errors over the full evaluation sample, while the grouped table adds an interpretable view of probability behavior across score ranges.
+
+# Evaluate classification decisions
+
+## Compare the locked operating policies
+
+Each model family is assessed at its fixed OOF-derived threshold and at the reference cutoff of 0.50. The prevalence baseline uses the reference cutoff. The following results summarize the confusion counts and decision metrics under these prespecified policies.
+
+```{r decision-evaluation}
+decision_results <- do.call(rbind, lapply(model_keys, function(key) {
+  z <- test_probabilities[test_probabilities$model_key == key, , drop = FALSE]
+  locked <- threshold_choices$threshold[threshold_choices$model_key == key]
+
+  policies <- if (key == "baseline") {
+    data.frame(policy = "Baseline 0.50", threshold = default_threshold)
+  } else {
+    data.frame(policy = c("OOF-selected", "Default 0.50"),
+               threshold = c(locked, default_threshold))
+  }
+
+  do.call(rbind, lapply(seq_len(nrow(policies)), function(i) {
+    decision <- evaluate_cutoff(z$truth, z$p_negative, policies$threshold[i])
+    data.frame(
+      model_key = key, candidate_id = unique(z$candidate_id),
+      policy = policies$policy[i], decision,
+      stringsAsFactors = FALSE
+    )
+  }))
+}))
+rownames(decision_results) <- NULL
+
+locked_decisions <- decision_results[
+  decision_results$policy %in% c("OOF-selected", "Baseline 0.50"), ,
+  drop = FALSE
+]
+stopifnot(
+  identical(locked_decisions$model_key, model_keys),
+  all(with(decision_results, TP + FP + TN + FN) == n_test),
+  all(with(decision_results, TP + FN) == n_test_negative),
+  all(with(decision_results, TN + FP) == n_test - n_test_negative)
+)
+
+for (key in model_keys) {
+  z <- test_probabilities[test_probabilities$model_key == key, , drop = FALSE]
+  row <- locked_decisions[locked_decisions$model_key == key, , drop = FALSE]
+  error_counts <- table(factor(z$error_type, levels = c("TP", "FP", "TN", "FN")))
+  stopifnot(identical(
+    as.integer(error_counts),
+    as.integer(unlist(row[c("TP", "FP", "TN", "FN")], use.names = FALSE))
+  ))
+}
+
+decision_display <- data.frame(
+  Model = unname(model_labels[decision_results$model_key]),
+  Policy = decision_results$policy,
+  Threshold = num(decision_results$threshold, 4),
+  TP = decision_results$TP, FP = decision_results$FP,
+  TN = decision_results$TN, FN = decision_results$FN,
+  Precision = pct(decision_results$precision),
+  Recall = pct(decision_results$recall),
+  Specificity = pct(decision_results$specificity),
+  Accuracy = pct(decision_results$accuracy),
+  Balanced_accuracy = pct(decision_results$balanced_accuracy),
+  F1 = num(decision_results$f1),
+  F2 = num(decision_results$f2),
+  Review_rate = pct(decision_results$review_rate)
+)
+show_table(decision_display, "Holdout classification metrics under the fixed policies.")
+
+primary_locked <- decision_results[
+  decision_results$model_key == primary_key &
+    decision_results$policy == "OOF-selected", , drop = FALSE
+]
+primary_default <- decision_results[
+  decision_results$model_key == primary_key &
+    decision_results$policy == "Default 0.50", , drop = FALSE
+]
+baseline_decision <- locked_decisions[
+  locked_decisions$model_key == "baseline", , drop = FALSE
+]
+```
+
+At the OOF-selected threshold of `r num(primary_threshold, 4)`, the primary workflow identifies `r primary_locked$TP` of the `r n_test_negative` negative posts. Recall is **`r pct(primary_locked$recall)`** and precision is **`r pct(primary_locked$precision)`**. Its balanced accuracy is `r pct(primary_locked$balanced_accuracy)`, F2 is `r num(primary_locked$f2)`, and `r primary_locked$flagged_n` posts (`r pct(primary_locked$review_rate)`) are highlighted for review.
+
+The prevalence baseline at 0.50 achieves accuracy of `r pct(baseline_decision$accuracy)` and negative recall of `r pct(baseline_decision$recall)`. This reference illustrates the importance of class-sensitive metrics when comparing screening policies in an imbalanced sample.
+
+## Visualize the primary workflow's confusion matrices
+
+The following confusion matrices compare the primary workflow at its standard and recall-oriented thresholds. The rows represent observed outcomes and columns represent the decision produced by the workflow.
+
+```{r confusion-matrices}
+confusion_plot <- do.call(rbind, lapply(
+  list(primary_default, primary_locked), function(z) {
+    data.frame(
+      Policy = z$policy,
+      Actual = c("Negative", "Negative", "Non-negative", "Non-negative"),
+      Predicted = c("Negative", "Non-negative", "Negative", "Non-negative"),
+      Count = c(z$TP, z$FN, z$FP, z$TN),
+      Cell = c("TP", "FN", "FP", "TN")
+    )
+  }
+))
+confusion_plot$Policy <- factor(confusion_plot$Policy,
+                                levels = c("Default 0.50", "OOF-selected"))
+confusion_plot$Actual <- factor(confusion_plot$Actual,
+                                levels = rev(class_levels))
+confusion_plot$Predicted <- factor(confusion_plot$Predicted,
+                                   levels = class_levels)
+confusion_plot$Label <- paste0(confusion_plot$Cell, "\n", confusion_plot$Count)
+
+ggplot(confusion_plot, aes(Predicted, Actual, fill = Count)) +
+  geom_tile(color = "white", linewidth = 1) +
+  geom_text(aes(label = Label), size = 4.4, color = "#203748",
+            fontface = "bold") +
+  scale_fill_gradient(low = "#EAF0F2", high = "#8CB6C7") +
+  facet_wrap(~ Policy, nrow = 1) +
+  coord_equal() +
+  labs(title = "Confusion matrices for the primary workflow",
+       subtitle = "Reserved holdout; each panel contains all test observations",
+       x = "Predicted sentiment", y = "Observed sentiment", fill = "Posts")
+```
+
+The default policy flags `r primary_default$flagged_n` messages, including `r primary_default$TP` actual negatives and `r primary_default$FP` comparison posts. The selected policy flags `r primary_locked$flagged_n` messages, including `r primary_locked$TP` actual negatives and `r primary_locked$FP` comparison posts.
+
+The change in review workload is `r primary_locked$flagged_n - primary_default$flagged_n` posts, while the change in correctly identified negative posts is `r primary_locked$TP - primary_default$TP`. Missed negative posts change from `r primary_default$FN` to `r primary_locked$FN`. These observed counts provide a concrete basis for assessing the operational value of a recall-oriented threshold.
+
+## Summarize the review workload
+
+For each family winner, the locked threshold defines a workload consisting of true negative-sentiment flags (TP) and comparison-message flags (FP). The following figure shows the review volume and the composition of flagged messages at each selected operating point.
+
+```{r workload-comparison}
+workload_data <- rbind(
+  data.frame(model_key = locked_decisions$model_key,
+             Outcome = "Actual negative", Posts = locked_decisions$TP),
+  data.frame(model_key = locked_decisions$model_key,
+             Outcome = "Comparison post", Posts = locked_decisions$FP)
+)
+workload_data$Model <- factor(
+  unname(model_labels[workload_data$model_key]),
+  levels = rev(unname(model_labels[model_keys]))
+)
+workload_data$Outcome <- factor(workload_data$Outcome,
+                                 levels = c("Actual negative", "Comparison post"))
+
+ggplot(workload_data, aes(Posts, Model, fill = Outcome)) +
+  geom_col(width = 0.65) +
+  scale_fill_manual(values = c("Actual negative" = "#B44740",
+                               "Comparison post" = "#C9D5DA")) +
+  labs(title = "Review workload at locked operating thresholds",
+       subtitle = "Flagged holdout posts, separated by observed sentiment",
+       x = "Number of posts requiring review", y = NULL, fill = NULL)
+```
+
+The workload comparison differentiates the volume of flagged messages from their composition. Precision measures the share of flagged messages that are actual negatives; recall measures the coverage of negative feedback. Both quantities are relevant when determining the appropriate level of human review.
+
+# Uncertainty of the holdout estimates
+
+## Group-aware bootstrap
+
+The test set retains repeated-text groups established during the data audit. To reflect within-group dependence, the project resamples entire text groups with replacement, keeping all observations in each selected group. Each bootstrap replicate uses the saved holdout probabilities and fixed thresholds, preserving the selected prediction policies.
+
+The procedure generates 1,000 valid resamples with both outcome classes and calculates the requested metrics for all workflows using the same sampled groups. Percentile intervals use the 2.5th and 97.5th percentiles of the bootstrap distribution. These intervals describe variation associated with sampling the holdout text groups, conditional on the fitted workflows and threshold choices.
+
+Paired AP differences are also calculated from the common resamples. This supports a direct uncertainty comparison between the training-selected primary workflow and each fixed benchmark.
+
+```{r bootstrap-evaluation, cache=FALSE}
+set.seed(bootstrap_seed)
+
+groups <- split(seq_len(n_test), test$text_group)
+n_groups <- length(groups)
+stopifnot(n_groups > 1L)
+
+truth_test <- as.character(test$Negative)
+probabilities_by_model <- stats::setNames(lapply(model_keys, function(key) {
+  z <- test_probabilities[test_probabilities$model_key == key, , drop = FALSE]
+  stopifnot(identical(z$tweet_id, test$tweet_id))
+  z$p_negative
+}), model_keys)
+cutoffs_by_model <- stats::setNames(threshold_choices$threshold,
+                                    threshold_choices$model_key)
+
+bootstrap_metric_names <- c(
+  "AP", "ROC_AUC", "Brier", "precision", "recall",
+  "balanced_accuracy", "f2", "review_rate"
+)
+
+bootstrap_draws <- array(
+  NA_real_,
+  dim = c(bootstrap_reps, length(model_keys), length(bootstrap_metric_names)),
+  dimnames = list(NULL, model_keys, bootstrap_metric_names)
+)
+
+valid <- 0L
+attempts <- 0L
+max_attempts <- 20L * bootstrap_reps
+
+while (valid < bootstrap_reps && attempts < max_attempts) {
+  attempts <- attempts + 1L
+  sampled_groups <- sample.int(n_groups, size = n_groups, replace = TRUE)
+  idx <- unlist(groups[sampled_groups], use.names = FALSE)
+  y <- truth_test[idx]
+
+  # Ranking metrics require both classes in a resample.
+  if (length(unique(y)) < 2L) next
+
+  valid <- valid + 1L
+  for (key in model_keys) {
+    p <- probabilities_by_model[[key]][idx]
+    rank_values <- ranking_metrics(y, p)
+    decision <- evaluate_cutoff(y, p, cutoffs_by_model[[key]])
+
+    bootstrap_draws[valid, key, ] <- c(
+      unname(rank_values[c("AP", "ROC_AUC", "Brier")]),
+      as.numeric(unlist(decision[c("precision", "recall", "balanced_accuracy",
+                                   "f2", "review_rate")], use.names = FALSE))
+    )
+  }
+}
+
+stopifnot(valid == bootstrap_reps)
+
+# Precision can be undefined in replicates with zero flagged observations.
+percentile_ci <- function(x) {
+  finite <- x[is.finite(x)]
+  if (!length(finite)) {
+    return(c(lower = NA_real_, upper = NA_real_, valid_n = 0))
+  }
+  bounds <- stats::quantile(finite, probs = c(0.025, 0.975),
+                            names = FALSE, type = 7)
+  c(lower = bounds[1L], upper = bounds[2L], valid_n = length(finite))
+}
+
+point_estimate <- function(key, metric) {
+  rank_row <- ranking_results[ranking_results$model_key == key, , drop = FALSE]
+  decision_row <- locked_decisions[locked_decisions$model_key == key, ,
+                                   drop = FALSE]
+  if (metric == "AP") return(rank_row$test_ap)
+  if (metric == "ROC_AUC") return(rank_row$test_auc)
+  if (metric == "Brier") return(rank_row$test_brier)
+  as.numeric(decision_row[[metric]])
+}
+
+bootstrap_summary <- do.call(rbind, lapply(model_keys, function(key) {
+  do.call(rbind, lapply(bootstrap_metric_names, function(metric) {
+    ci <- percentile_ci(bootstrap_draws[, key, metric])
+    data.frame(
+      model_key = key, metric = metric,
+      estimate = point_estimate(key, metric),
+      lower_95 = unname(ci["lower"]), upper_95 = unname(ci["upper"]),
+      valid_replicates = as.integer(ci["valid_n"]),
+      stringsAsFactors = FALSE
+    )
+  }))
+}))
+
+paired_ap <- do.call(rbind, lapply(setdiff(model_keys, primary_key), function(key) {
+  observed <- primary_ranking$test_ap -
+    ranking_results$test_ap[ranking_results$model_key == key]
+  differences <- bootstrap_draws[, primary_key, "AP"] -
+    bootstrap_draws[, key, "AP"]
+  ci <- percentile_ci(differences)
+  data.frame(
+    primary_model_key = primary_key, comparison_model_key = key,
+    ap_difference = observed, lower_95 = unname(ci["lower"]),
+    upper_95 = unname(ci["upper"]),
+    valid_replicates = as.integer(ci["valid_n"]),
+    stringsAsFactors = FALSE
+  )
+}))
+
+bootstrap_run <- data.frame(
+  Holdout_text_groups = n_groups,
+  Valid_resamples = valid,
+  Sampling_attempts = attempts,
+  Seed = bootstrap_seed
+)
+show_table(bootstrap_run, "Group bootstrap configuration and completion.")
+```
+
+The `r n_test` held-out posts belong to `r n_groups` text groups. The bootstrap produces `r valid` valid cluster resamples, with `r attempts - valid` additional attempts discarded because they lack both classes. Group-level resampling preserves the structure of repeated messages while estimating the conditional sampling variability of the held-out predictions.
+
+## Ranking intervals and paired comparisons
+
+```{r bootstrap-ranking-report}
+rank_intervals <- bootstrap_summary[
+  bootstrap_summary$metric %in% c("AP", "ROC_AUC", "Brier"), ,
+  drop = FALSE
+]
+rank_intervals$Model <- unname(model_labels[rank_intervals$model_key])
+show_table(rank_intervals[c("Model", "metric", "estimate",
+                            "lower_95", "upper_95", "valid_replicates")],
+           "Holdout ranking and probability metrics: 95% group-bootstrap intervals.")
+
+ap_plot <- rank_intervals[rank_intervals$metric == "AP", ]
+ap_plot$Model <- factor(ap_plot$Model,
+                         levels = rev(unname(model_labels[model_keys])))
+
+ggplot(ap_plot, aes(estimate, Model)) +
+  geom_segment(aes(x = lower_95, xend = upper_95, yend = Model),
+               linewidth = 0.9, color = "#527A91") +
+  geom_point(size = 3.2, color = "#203748") +
+  scale_x_continuous(limits = c(0, 1)) +
+  labs(title = "Average Precision and group-bootstrap uncertainty",
+       subtitle = "Point estimates and 95% percentile intervals",
+       x = "Average Precision", y = NULL)
+
+paired_display <- data.frame(
+  Primary = unname(model_labels[paired_ap$primary_model_key]),
+  Comparison = unname(model_labels[paired_ap$comparison_model_key]),
+  AP_difference = paired_ap$ap_difference,
+  Lower_95 = paired_ap$lower_95,
+  Upper_95 = paired_ap$upper_95
+)
+show_table(paired_display, "Paired AP difference: primary workflow minus benchmark.")
+
+primary_ap_ci <- bootstrap_summary[
+  bootstrap_summary$model_key == primary_key &
+    bootstrap_summary$metric == "AP", , drop = FALSE
+]
+```
+
+The primary workflow's AP estimate of `r num(primary_ap_ci$estimate)` has a 95% group-bootstrap interval from `r num(primary_ap_ci$lower_95)` to `r num(primary_ap_ci$upper_95)`. The interval quantifies the sampling variability of the observed ranking performance.
+
+The paired differences use the same resampled groups for the primary and benchmark predictions. Their intervals provide information about the magnitude and uncertainty of the observed performance gaps.
+
+## Uncertainty in the operating policy
+
+```{r bootstrap-policy-report}
+policy_intervals <- bootstrap_summary[
+  bootstrap_summary$model_key == primary_key &
+    bootstrap_summary$metric %in%
+      c("precision", "recall", "balanced_accuracy", "f2", "review_rate"),
+  , drop = FALSE
+]
+show_table(policy_intervals[c("metric", "estimate", "lower_95", "upper_95",
+                              "valid_replicates")],
+           "Primary operating policy: 95% group-bootstrap intervals.")
+
+recall_ci <- policy_intervals[policy_intervals$metric == "recall", , drop = FALSE]
+review_ci <- policy_intervals[policy_intervals$metric == "review_rate", ,
+                             drop = FALSE]
+```
+
+For the primary locked policy, the estimated recall interval is `r pct(recall_ci$lower_95)` to `r pct(recall_ci$upper_95)`, and the review-rate interval is `r pct(review_ci$lower_95)` to `r pct(review_ci$upper_95)`. These ranges summarize uncertainty in both detection coverage and review workload.
+
+The bootstrap is conditional on the observed historical corpus, fitted workflow and selected operating point. Sampling variation in training, changes in future language use and shifts in the prevalence of negative sentiment would introduce additional uncertainty in deployment.
+
+# Export evaluation results
+
+## Evaluation interface
+
+The project saves the evaluation evidence in a single object, `outputs/data/evaluation_bundle.rds`. It contains the primary workflow identity, locked thresholds, holdout probabilities and decisions, threshold-independent and operational metrics, curve points, and bootstrap summaries. The original observation and text-group identifiers link evaluation errors to the audited tweets for subsequent interpretation.
+
+```{r save-evaluation-bundle}
+evaluation_bundle <- list(
+  schema_version = 1L,
+  primary_model_key = primary_key,
+  primary_candidate_id = primary_id,
+  selected_spec = model_bundle$selected_spec,
+  holdout_ids = model_bundle$holdout_ids,
+  training_ids = model_bundle$training_ids,
+  thresholds = threshold_choices,
+  test_predictions = test_probabilities,
+  ranking_results = ranking_results,
+  decision_results = decision_results,
+  curves = curve_results,
+  primary_oof_threshold_curve = primary_oof_curve,
+  calibration_summary = calibration_summary,
+  bootstrap_summary = bootstrap_summary,
+  paired_ap = paired_ap,
+  metadata = list(
+    model_input = basename(model_path),
+    model_md5 = model_md5,
+    cleaned_input = basename(cleaned_path),
+    cleaned_md5 = cleaned_md5,
+    class_levels = class_levels,
+    event_level = "Negative",
+    default_threshold = default_threshold,
+    beta_policy = beta_policy,
+    threshold_rule = "Maximum OOF F2; highest threshold among ties",
+    test_negative_prevalence = test_prevalence,
+    test_n = n_test,
+    test_text_groups = n_groups,
+    bootstrap_reps = bootstrap_reps,
+    valid_resamples = valid,
+    bootstrap_attempts = attempts,
+    bootstrap_seed = bootstrap_seed,
+    interval_method = "Paired text-group percentile bootstrap; fixed workflows and thresholds",
+    r_version = R.version.string,
+    package_versions = vapply(
+      required_packages, function(x) as.character(packageVersion(x)),
+      character(1)
+    )
+  )
+)
+
+stopifnot(
+  identical(evaluation_bundle$holdout_ids, test$tweet_id),
+  all(evaluation_bundle$test_predictions$tweet_id %in% test$tweet_id),
+  identical(unname(tools::md5sum(model_path)), model_md5),
+  identical(unname(tools::md5sum(cleaned_path)), cleaned_md5)
+)
+
+evaluation_path <- file.path(data_dir, "evaluation_bundle.rds")
+saveRDS(evaluation_bundle, evaluation_path, compress = "gzip")
+```
+
+## Verify the stored evaluation
+
+The final check confirms that the exported artifact retains the model selection, exact thresholds, test decisions and computed performance results. The input checksums establish that both upstream files remain unchanged.
+
+```{r verify-evaluation-export}
+stopifnot(file.exists(evaluation_path), file.info(evaluation_path)$size > 0)
+saved_evaluation <- readRDS(evaluation_path)
+
+stopifnot(
+  identical(saved_evaluation, evaluation_bundle),
+  identical(saved_evaluation$primary_candidate_id, primary_id),
+  identical(saved_evaluation$primary_model_key, primary_key),
+  identical(saved_evaluation$holdout_ids, test$tweet_id),
+  identical(saved_evaluation$thresholds, threshold_choices),
+  identical(saved_evaluation$test_predictions, test_probabilities),
+  identical(saved_evaluation$metadata$model_md5, model_md5),
+  identical(saved_evaluation$metadata$cleaned_md5, cleaned_md5),
+  identical(unname(tools::md5sum(model_path)), model_md5),
+  identical(unname(tools::md5sum(cleaned_path)), cleaned_md5)
+)
+
+export_summary <- data.frame(
+  Artifact = basename(evaluation_path),
+  Evaluated_workflows_and_baseline = length(model_keys),
+  Held_out_observations = n_test,
+  Prediction_rows = nrow(test_probabilities),
+  Bootstrap_replicates = valid,
+  Size_MiB = file.info(evaluation_path)$size / 1024^2
+)
+show_table(export_summary, "Verified evaluation artifact.")
+```
+
+| Main output | Purpose |
+|---|---|
+| `outputs/data/evaluation_bundle.rds` | Locked thresholds, aligned holdout probabilities and decisions, evaluation metrics, curves and grouped uncertainty estimates |
+
+All evaluation charts and tables remain part of this HTML report. The saved object contains the row-level prediction evidence and associated statistics needed for interpretation.
+
+# Summary and next steps
+
+The evaluation examines the performance of the preselected sentiment classifiers on `r n_test` reserved posts, including `r n_test_negative` negative observations.
+
+- **Ranking performance:** the primary workflow is `r unname(model_labels[primary_key])`, with holdout AP of `r num(primary_ranking$test_ap)`, ROC-AUC of `r num(primary_ranking$test_auc)` and Brier score of `r num(primary_ranking$test_brier)`.
+- **Operational threshold:** the F2-selected cutoff of `r num(primary_threshold, 4)` identifies `r primary_locked$TP` negative messages, with precision of `r pct(primary_locked$precision)` and recall of `r pct(primary_locked$recall)`.
+- **Review workload:** the selected primary policy flags `r primary_locked$flagged_n` messages (`r pct(primary_locked$review_rate)`), including `r primary_locked$FP` comparison posts, and misses `r primary_locked$FN` negative posts.
+- **Uncertainty:** the group-bootstrap 95% interval for primary AP is `r num(primary_ap_ci$lower_95)`–`r num(primary_ap_ci$upper_95)`.
+
+Stage 07 will link the fitted lexical dictionaries and holdout decisions to model interpretation, representative classification errors and marketing implications. The observed precision-recall and workload trade-offs provide a quantitative foundation for discussing the design of a human review process.
+
+# References
+
+Massachusetts Institute of Technology OpenCourseWare. (2017). *15.071 The Analytics Edge: Turning Tweets Into Knowledge—An Introduction to Text Analytics*. Spring 2017. Apple sentiment-mining case and human annotation protocol (`Unit5_Twitter.pdf`). [MIT OpenCourseWare](https://ocw.mit.edu/).
+
+Data source: `tweets.csv`, the annotated Apple-related Twitter dataset accompanying the case.

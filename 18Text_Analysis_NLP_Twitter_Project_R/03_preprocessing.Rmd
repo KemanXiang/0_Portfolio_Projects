@@ -1,0 +1,969 @@
+---
+title: "Identifying Negative Consumer Sentiment Toward Apple in Social Media Text"
+subtitle: "03 — Text Preprocessing"
+author: "Keman Xiang"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    highlight: tango
+    code_folding: show
+    self_contained: true
+params:
+  project_dir: ""
+---
+
+# Introduction
+
+## Research context
+
+Social media messages offer an informal account of consumers' experiences with products and services. In discussions concerning Apple, a short post can describe a software problem, praise a product feature, compare prices, request customer support, or simply share a news link. Identifying potentially negative product and brand feedback from these messages can help organize human review, although the messages alone cannot establish a consumer's purchasing intentions or measure the effect of a marketing intervention.
+
+This project uses human-annotated Apple-related Twitter posts. Five human ratings on a scale from -2 to +2 were averaged into the recorded sentiment measure, `Avg`. The supervised outcome is **Negative** when `Avg <= -1` and **Non-negative** otherwise. The latter is the comparison class under this definition, not a synonym for positive sentiment. The primary objective is to identify negative messages from their textual content and evaluate how predictive classification can support the prioritization of feedback for review.
+
+The data audit established the observation identifiers, conservative repeated-text groups, a grouped holdout partition, and five cross-validation folds. The exploratory analysis examined linguistic patterns such as product terms, links, user mentions, negation, and class-specific word usage. 
+
+## Objectives of text preprocessing
+
+This stage addresses three questions:
+
+1. How can case, punctuation, social media conventions, and common word variants be standardized without discarding useful product and sentiment information?
+2. How much lexical information remains after removing non-substantive material and common stopwords, and does coverage differ between sentiment classes in the training sample?
+3. How can a reproducible, observation-level text representation support both standard bag-of-words models and adjacent word-pair features without creating information leakage?
+
+The output is cleaned text linked to the existing observation and split identifiers.
+
+## Position in the project workflow
+
+| Stage | Input | Main output |
+|---|---|---|
+| 01 — Data Audit and Preparation | `tweets.csv` | Audited data and split identifiers |
+| 02 — Exploratory Data Analysis | Audited data | Descriptive statistics, lexical analysis, figures |
+| 03 — Text Preprocessing | Audited data and split manifest | Cleaned text, fixed transformation rules and diagnostics |
+| 04 — Text Feature Engineering | Cleaned text | Feature specifications and feature objects |
+| 05 — Predictive Modeling | Training data and feature pipeline | Fitted workflows and cross-validation results |
+| 06 — Model Evaluation and Threshold Analysis | Fitted workflows and test data | Evaluation results and decision trade-offs |
+| 07 — Interpretation and Marketing Implications | Evaluation results and fitted models | Interpretation, error analysis and marketing implications |
+
+# Analytical environment and input
+
+## Required packages and settings
+
+The project uses **stringi** for Unicode-aware normalization and pattern matching, **tm** for a standard English stopword list, **SnowballC** for rule-based English stemming, and **ggplot2** for diagnostic figures. Base R handles the input, consistency checks and row-level exports. **knitr** and **rmarkdown** produce the HTML report.
+
+Install any missing packages in the RStudio Console before knitting:
+
+```{r install-packages, eval=FALSE}
+#install.packages(c("rmarkdown", "knitr", "ggplot2", "stringi", "tm", "SnowballC"))
+```
+
+```{r setup, message=FALSE}
+required_packages <- c(
+  "rmarkdown", "knitr", "ggplot2", "stringi", "tm", "SnowballC"
+)
+missing_packages <- required_packages[
+  !vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
+]
+if (length(missing_packages)) {
+  stop("Install the following R packages before knitting: ",
+       paste(missing_packages, collapse = ", "))
+}
+
+library(ggplot2)
+
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = TRUE,
+  fig.width = 8.2, fig.height = 4.6, dpi = 120,
+  fig.align = "center"
+)
+options(width = 95, scipen = 6)
+
+class_levels <- c("Negative", "Non-negative")
+class_colors <- c("Negative" = "#B44740", "Non-negative" = "#527A91")
+neutral_color <- "#527A91"
+
+theme_set(
+  theme_minimal(base_size = 12) +
+    theme(
+      panel.grid.minor = element_blank(),
+      plot.title.position = "plot",
+      plot.title = element_text(face = "bold", color = "#203748"),
+      plot.subtitle = element_text(color = "#52616B"),
+      legend.position = "bottom"
+    )
+)
+
+pct <- function(x, digits = 2L) {
+  paste0(formatC(100 * x, digits = digits, format = "f"), "%")
+}
+num <- function(x, digits = 2L) {
+  formatC(x, digits = digits, format = "f")
+}
+show_table <- function(x, caption) {
+  knitr::kable(x, format = "html", row.names = FALSE,
+               digits = 3, caption = caption, escape = TRUE)
+}
+```
+
+No random sampling is needed because every transformation is deterministic. The existing train/test and cross-validation assignments are reused.
+
+## Load the audited dataset and split metadata
+
+The two analytical inputs are:
+
+- `outputs/data/audited_tweets.csv`: the complete audited data, including the original message, human-annotated score, saved outcome, descriptive text counts, and assignment fields.
+- `outputs/data/split_manifest.csv`: the row IDs, normalized-text group IDs, partition labels and cross-validation folds generated by the audit (step 01).
+
+```{r load-audited-data}
+find_project_root <- function(explicit_root = "") {
+  if (!is.null(explicit_root) && nzchar(explicit_root)) {
+    candidates <- normalizePath(explicit_root, mustWork = TRUE)
+  } else {
+    here <- normalizePath(getwd(), mustWork = TRUE)
+    candidates <- unique(c(here, dirname(here)))
+  }
+  required <- c("audited_tweets.csv", "split_manifest.csv")
+
+  for (root in candidates) {
+    paths <- file.path(root, "outputs", "data", required)
+    if (all(file.exists(paths) & !dir.exists(paths))) return(root)
+  }
+  stop("Stage 01 outputs were not found. Knit 01_data_audit.Rmd first, ",
+       "or specify the project root in params$project_dir.")
+}
+
+project_root <- find_project_root(params$project_dir)
+data_dir <- file.path(project_root, "outputs", "data")
+table_dir <- file.path(project_root, "outputs", "tables")
+figure_dir <- file.path(project_root, "outputs", "figures")
+dir.create(table_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
+
+audited_path <- file.path(data_dir, "audited_tweets.csv")
+manifest_path <- file.path(data_dir, "split_manifest.csv")
+
+# Fingerprint both input CSV files so this stage can verify they remain unchanged.
+input_paths <- c(audited_path, manifest_path)
+input_hashes <- unname(tools::md5sum(input_paths))
+
+# Declare the schema exported by Stage 01; preserve character-valued fields.
+audited_types <- c(
+  tweet_id = "integer", Tweet = "character", Avg = "numeric",
+  Negative = "character", word_count = "integer",
+  character_count = "integer", text_group = "character",
+  partition = "character", cv_fold = "integer"
+)
+manifest_types <- c(
+  tweet_id = "integer", text_group = "character",
+  partition = "character", cv_fold = "integer"
+)
+read_stage01_csv <- function(path, column_types) {
+  read.csv(
+    path, colClasses = column_types, stringsAsFactors = FALSE,
+    fileEncoding = "UTF-8", na.strings = "", check.names = FALSE,
+    strip.white = FALSE, comment.char = "", fill = FALSE,
+    row.names = NULL
+  )
+}
+audited_tweets <- read_stage01_csv(audited_path, audited_types)
+split_manifest <- read_stage01_csv(manifest_path, manifest_types)
+
+required_columns <- names(audited_types)
+manifest_columns <- names(manifest_types)
+negative_cutoff <- -1
+n_folds <- 5L
+
+# Validate actual labels before restoring the factor levels lost in CSV export.
+stopifnot(
+  identical(names(audited_tweets), required_columns),
+  identical(names(split_manifest), manifest_columns),
+  all(audited_tweets$Negative %in% class_levels)
+)
+audited_tweets$Negative <- factor(audited_tweets$Negative,
+                                  levels = class_levels)
+
+stopifnot(
+  is.data.frame(audited_tweets),
+  identical(names(audited_tweets), required_columns),
+  identical(audited_tweets[manifest_columns], split_manifest),
+  nrow(audited_tweets) > 0L,
+  nrow(audited_tweets) == nrow(split_manifest),
+  identical(audited_tweets$tweet_id, seq_len(nrow(audited_tweets))),
+  !anyDuplicated(audited_tweets$tweet_id),
+  !anyNA(audited_tweets[c("Tweet", "Avg", "Negative",
+                         "word_count", "character_count",
+                         "text_group", "partition")]),
+  is.character(audited_tweets$Tweet),
+  is.numeric(audited_tweets$Avg),
+  all(is.finite(audited_tweets$Avg)),
+  all(audited_tweets$Avg >= -2 & audited_tweets$Avg <= 2),
+  all(audited_tweets$word_count >= 0),
+  all(audited_tweets$character_count > 0),
+  is.factor(audited_tweets$Negative),
+  identical(levels(audited_tweets$Negative), class_levels),
+  negative_cutoff == -1,
+  identical(class_levels[1], "Negative"),
+  all((audited_tweets$Avg <= negative_cutoff) ==
+        (audited_tweets$Negative == "Negative")),
+  all(audited_tweets$partition %in% c("Train", "Test"))
+)
+
+train <- audited_tweets[audited_tweets$partition == "Train", , drop = FALSE]
+test <- audited_tweets[audited_tweets$partition == "Test", , drop = FALSE]
+
+stopifnot(
+  nrow(train) > 0L, nrow(test) > 0L,
+  all(table(train$Negative) > 0L),
+  length(intersect(train$text_group, test$text_group)) == 0L,
+  all(train$cv_fold %in% seq_len(n_folds)),
+  identical(sort(unique(train$cv_fold)), seq_len(n_folds)),
+  all(vapply(split(train$cv_fold, train$text_group),
+             function(x) length(unique(x)) == 1L, logical(1))),
+  all(is.na(test$cv_fold))
+)
+
+# Held-out data are used here only for assignment and integrity checks.
+n_all <- nrow(audited_tweets)
+n_train <- nrow(train)
+n_test <- nrow(test)
+n_negative_train <- sum(train$Negative == "Negative")
+n_comparison_train <- sum(train$Negative == "Non-negative")
+
+input_summary <- data.frame(
+  Item = c("Audited data file", "Split metadata file", "Audited CSV checksum",
+           "Split manifest CSV checksum", "Total observations",
+           "Training observations", "Reserved test observations",
+           "Training negative observations", "Training comparison observations"),
+  Value = c(basename(audited_path), basename(manifest_path),
+            input_hashes[1], input_hashes[2], n_all, n_train, n_test,
+            n_negative_train, n_comparison_train)
+)
+show_table(input_summary, "Input and partition verification.")
+```
+
+The two inputs describe **`r format(n_all, big.mark = ",")` posts**, of which `r n_train` belong to the training partition and `r n_test` to the reserved holdout. The training sample contains `r n_negative_train` negative messages and `r n_comparison_train` comparison messages.
+
+The matching manifest confirms that each row has the same partition and fold assigned during the audit. 
+
+# Text-preprocessing design
+
+## Transformation sequence
+
+The underlying text is short, noisy and often highly contextual. Lowercasing and stopword filtering can reduce the number of redundant lexical forms; the handling of punctuation, URLs, mentions and negation determines which information survives. A blanket removal of punctuation or special characters could merge words, turn a URL into unrelated tokens, or make "not working" resemble "working."
+
+The project therefore distinguishes lexical content from structural boundaries. A fixed internal token marks a location across which no adjacent word-pair feature should be constructed. For example, after removing a handle from "bad @example service", treating *bad* and *service* as an adjacent bigram would invent a relationship not present in the original text.
+
+| Step | Rule | Analytical rationale |
+|---|---|---|
+| 1. Unicode and case | NFC normalization, lowercase using English locale, standardize apostrophes | Reduce differences caused by spelling presentation without transliteration |
+| 2. Social media spans | Mask recognized URLs, emails and handles; retain hashtag text | Reduce incidental identifiers and link fragments while retaining discussion topics |
+| 3. Negation | Expand common contracted and unpunctuated negative expressions | Retain the explicit negative operator |
+| 4. Tokenization | Extract word-like units and preserve boundaries at punctuation and symbols | Retain product names and prevent artificial adjoining of words |
+| 5. Fixed exclusions | Remove predefined English stopwords, literal `apple`, `rt`, and tokens without letters | Reduce routine material while preserving negators and alphanumeric product names |
+| 6. Parallel representations | Retain surface forms and create an alternative English-stemmed representation | Compare the effect of morphological reduction in later cross-validation |
+
+The primary analysis excludes the literal brand token `apple` since the sample concerns Apple. It also excludes the retweet marker `rt`. These are fixed modeling conventions, not conclusions that these terms have zero predictive value. Words such as `iphone5s`, `ios7`, and `macbook` are retained. Purely numeric tokens are excluded in the primary lexical representation; prices, version numbers written separately and punctuation intensity are consequently not fully represented. The raw text remains in the audited dataset for review and future sensitivity analyses.
+
+## Fixed patterns and exclusion rules
+
+A standard English stopword list covers common grammatical words. Rather than removing it unchanged, the project explicitly protects four negative operators: `no`, `not`, `nor`, and `never`. Common negated contractions are expanded to make their negative operator visible before applying the stopword list. No word is added to or removed from the stopword list based on the frequency of that word in the full dataset or in the held-out sample.
+
+```{r fixed-preprocessing-rules}
+boundary_token <- "zzpreprocessboundaryzz"
+
+negators <- c("no", "not", "nor", "never")
+domain_exclusions <- c("apple", "rt")
+
+standard_stopwords <- sort(unique(stringi::stri_trans_tolower(
+  tm::stopwords("english"), locale = "en"
+)))
+stop_words <- setdiff(standard_stopwords, negators)
+excluded_words <- unique(c(stop_words, domain_exclusions))
+
+# Exact product terms and negation remain interpretable in the stemmed variant.
+# Tokens containing digits or other non-ASCII letters are not English-stemmed.
+protected_terms <- unique(c(
+  negators, "iphone", "ipad", "ipod", "ios", "mac", "macbook",
+  "imac", "itunes", "icloud", "siri", "applecare", "osx"
+))
+
+email_pattern <- "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
+url_pattern <- paste0(
+  "(?i)(?:https?://|www\\.|pic\\.twitter\\.com/|",
+  "t\\.co/|bit\\.ly/|ow\\.ly/|goo\\.gl/)[^\\s]+"
+)
+mention_pattern <- "(?<![\\p{L}\\p{N}_])@[A-Za-z0-9_]+"
+span_pattern <- paste0("(?:", url_pattern, "|", email_pattern,
+                       "|", mention_pattern, ")")
+hashtag_pattern <- "#(?=[\\p{L}\\p{N}_])"
+token_pattern <- paste0(
+  "[\\p{L}\\p{M}\\p{N}_]+(?:'[\\p{L}\\p{M}\\p{N}_]+)*",
+  "|[^\\s]"
+)
+
+# Decode only a small, explicitly listed set of common escaped text entities.
+# This is not a general-purpose HTML parser.
+entity_rules <- c(
+  "&amp;" = "&", "&quot;" = '"', "&apos;" = "'", "&#39;" = "'",
+  "&lt;" = "<", "&gt;" = ">", "&nbsp;" = " "
+)
+
+# Match whole words. Irregular and frequent apostrophe-less forms are handled
+# explicitly; regular contractions are expanded by a subsequent rule.
+negation_rules <- data.frame(
+  Pattern = c(
+    "\\b(?:can't|cannot|cant)\\b", "\\b(?:won't|wont)\\b",
+    "\\b(?:shan't|shant)\\b", "\\b(?:ain't|aint)\\b",
+    "\\bdont\\b", "\\bdoesnt\\b", "\\bdidnt\\b",
+    "\\bisnt\\b", "\\barent\\b", "\\bwasnt\\b", "\\bwerent\\b",
+    "\\bhasnt\\b", "\\bhavent\\b", "\\bhadnt\\b",
+    "\\bcouldnt\\b", "\\bwouldnt\\b", "\\bshouldnt\\b",
+    "\\bmustnt\\b", "\\bneednt\\b",
+    "\\b([a-z]+)n't\\b"
+  ),
+  Replacement = c(
+    "can not", "will not", "shall not", "not",
+    "do not", "does not", "did not",
+    "is not", "are not", "was not", "were not",
+    "has not", "have not", "had not",
+    "could not", "would not", "should not",
+    "must not", "need not", "$1 not"
+  ),
+  stringsAsFactors = FALSE
+)
+
+stopifnot(
+  !any(negators %in% excluded_words),
+  !any(protected_terms %in% excluded_words),
+  !any(stringi::stri_detect_fixed(
+    stringi::stri_trans_tolower(audited_tweets$Tweet, locale = "en"),
+    boundary_token
+  ))
+)
+
+rules_summary <- data.frame(
+  Component = c("English stopword list", "Effective stopword list",
+                "Protected negators", "Domain-specific exclusions",
+                "Explicit negation rules"),
+  Value = c(length(standard_stopwords), length(stop_words),
+            paste(negators, collapse = ", "),
+            paste(domain_exclusions, collapse = ", "),
+            nrow(negation_rules))
+)
+show_table(rules_summary, "Fixed text-preprocessing settings.")
+```
+
+The effective stopword list contains `r length(stop_words)` terms before adding the two domain-specific exclusions. The exact list and package version will be exported for reproducibility, as the contents of standard package dictionaries may vary across versions. The `r nrow(negation_rules)` fixed replacement patterns include common contractions and unpunctuated variants such as "wont" and "dont", both relevant to informal social media language.
+
+# Implementation of the text transformations
+
+## Normalize surface forms and mask non-lexical spans
+
+Order matters. A URL or email address contains punctuation and may contain text resembling a word or a user handle. The project replaces recognized spans before tokenizing, rather than stripping the punctuation inside those spans. Hashtags are treated differently: the leading hash is removed but the lexical content is kept. Compound hashtag names are not segmented into inferred words.
+
+```{r normalize-text}
+normalize_surface <- function(text) {
+  stopifnot(is.character(text), !anyNA(text))
+  x <- stringi::stri_trans_nfc(text)
+  x <- stringi::stri_trans_tolower(x, locale = "en")
+  x <- stringi::stri_replace_all_regex(x, "[’‘]", "'")
+
+  for (j in seq_along(entity_rules)) {
+    x <- stringi::stri_replace_all_fixed(
+      x, names(entity_rules)[j], unname(entity_rules[j])
+    )
+  }
+  x
+}
+
+mask_and_expand <- function(x) {
+  marker <- paste0(" ", boundary_token, " ")
+
+  # Replace whole recognized spans in one pass, using the leftmost match.
+  # This also avoids separately tokenizing a handle-like substring inside a URL.
+  x <- stringi::stri_replace_all_regex(x, span_pattern, marker)
+
+  # Expand negative contractions before tokenizing and filtering.
+  for (j in seq_len(nrow(negation_rules))) {
+    x <- stringi::stri_replace_all_regex(
+      x, negation_rules$Pattern[j], negation_rules$Replacement[j]
+    )
+  }
+
+  # Retain the lexical contents of hashtags, including alphanumeric names.
+  x <- stringi::stri_replace_all_regex(x, hashtag_pattern, " ")
+  x <- stringi::stri_replace_all_regex(x, "[\\r\\n]+", marker)
+  x
+}
+
+extract_tokens <- function(text) {
+  normalized <- mask_and_expand(normalize_surface(text))
+  out <- stringi::stri_extract_all_regex(
+    normalized, token_pattern, omit_no_match = TRUE
+  )
+  lapply(out, function(x) x[!is.na(x)])
+}
+```
+
+The tokenizer retains letters, combining marks, numbers and underscores within word-like tokens, together with internal apostrophes. Thus, product references such as `iphone5s` remain intact. Other non-whitespace characters are retained temporarily as structural tokens, then converted into boundaries by the filtering step. Treating punctuation and symbols as potential breaks is deliberately conservative. For instance, the procedure does not build an adjacent phrase across a dash or an emoji.
+
+## Remove fixed exclusions without inventing adjacency
+
+The project needs two different kinds of text representations. Unigram analysis only requires retained words, whereas bigram construction requires knowledge of whether retained words were originally adjacent. Removing stopwords and then concatenating the remaining words would erase this distinction.
+
+Consider the message "battery and service". A unigram representation may legitimately contain *battery* and *service*. However, the two terms were separated by "and"; constructing the bigram "battery service" just because the stopword was removed would misrepresent the text. The project therefore replaces excluded tokens with an internal boundary and collapses consecutive boundaries. Leading and trailing boundaries are unnecessary and are removed.
+
+```{r fixed-filtering}
+collapse_boundaries <- function(x) {
+  if (!length(x)) return(character(0))
+
+  keep <- c(TRUE, !(x[-1L] == boundary_token &
+                     x[-length(x)] == boundary_token))
+  x <- x[keep]
+
+  if (length(x) && x[1L] == boundary_token) x <- x[-1L]
+  if (length(x) && x[length(x)] == boundary_token) {
+    x <- x[-length(x)]
+  }
+  x
+}
+
+filter_tokens <- function(tokens) {
+  if (!length(tokens)) {
+    return(list(
+      stream = character(0), candidate_n = 0L,
+      stopword_n = 0L, domain_n = 0L, nonletter_n = 0L
+    ))
+  }
+
+  # Candidates are token strings containing a letter or a number,
+  # excluding the internal marker. Punctuation is not a candidate.
+  candidate <- tokens != boundary_token &
+    stringi::stri_detect_regex(tokens, "[\\p{L}\\p{N}]")
+  has_letter <- stringi::stri_detect_regex(tokens, "\\p{L}")
+
+  domain <- candidate & has_letter & tokens %in% domain_exclusions
+  stopword <- candidate & has_letter & !domain & tokens %in% stop_words
+  nonletter <- candidate & !has_letter
+
+  keep <- candidate & has_letter & !domain & !stopword
+
+  # Preserve a gap wherever any candidate or structural token was removed.
+  stream <- tokens
+  stream[!keep] <- boundary_token
+  stream <- collapse_boundaries(stream)
+
+  # Confirm the mutually exclusive accounting of candidate tokens.
+  stopifnot(
+    sum(candidate) == sum(keep) + sum(domain) +
+      sum(stopword) + sum(nonletter)
+  )
+
+  list(
+    stream = stream, candidate_n = as.integer(sum(candidate)),
+    stopword_n = as.integer(sum(stopword)),
+    domain_n = as.integer(sum(domain)),
+    nonletter_n = as.integer(sum(nonletter))
+  )
+}
+
+retained_words <- function(stream) stream[stream != boundary_token]
+serialize_tokens <- function(tokens) paste(tokens, collapse = " ")
+```
+
+The resulting token stream is an ordered sequence of retained words and explicit gaps. Its readable counterpart contains just the retained words. Importantly, the readable counterpart is appropriate for unigrams but must not be used directly for n-grams. Stage 04 will use the boundary-aware stream for adjacency-sensitive features.
+
+## Create a parallel stemmed representation
+
+Stemming maps related word forms to a common lexical stem. For example, "working", "worked" and "works" can be reduced to a common stem, which may reduce lexical sparsity in short messages. Stemming can also merge terms that have different meanings or create stems that are less readable to a human analyst. Its predictive value therefore cannot be assumed in advance.
+
+The project uses the English Snowball stemmer as a fixed alternative, while keeping the surface-form representation available. Negators, selected product names, tokens containing digits, tokens with internal apostrophes and non-ASCII words are left unchanged. This conservative convention makes product identifiers easier to interpret and avoids applying an English morphological rule indiscriminately.
+
+```{r stemming}
+stem_stream <- function(stream) {
+  if (!length(stream)) return(character(0))
+
+  result <- stream
+  stem_index <- which(
+    stream != boundary_token &
+      !(stream %in% protected_terms) &
+      stringi::stri_detect_regex(stream, "^[a-z]+$")
+  )
+  if (length(stem_index)) {
+    result[stem_index] <- SnowballC::wordStem(
+      stream[stem_index], language = "english"
+    )
+  }
+
+  # Stemming is one-to-one over token positions and cannot move a boundary.
+  stopifnot(
+    length(result) == length(stream),
+    identical(result == boundary_token, stream == boundary_token),
+    !anyNA(result),
+    all(nzchar(result))
+  )
+  result
+}
+
+preprocess_tokens <- function(tokens) {
+  filtered <- filter_tokens(tokens)
+  stream <- filtered$stream
+  stemmed <- stem_stream(stream)
+
+  words <- retained_words(stream)
+  stems <- retained_words(stemmed)
+  stopifnot(length(words) == length(stems))
+
+  list(
+    clean_text = serialize_tokens(words),
+    token_stream = serialize_tokens(stream),
+    stemmed_text = serialize_tokens(stems),
+    stemmed_stream = serialize_tokens(stemmed),
+    token_count = as.integer(length(words)),
+    candidate_n = filtered$candidate_n,
+    stopword_n = filtered$stopword_n,
+    domain_n = filtered$domain_n,
+    nonletter_n = filtered$nonletter_n,
+    changed_n = as.integer(sum(words != stems)),
+    empty_text = length(words) == 0L
+  )
+}
+
+preprocess_text <- function(text) {
+  lapply(extract_tokens(text), preprocess_tokens)
+}
+```
+
+The same observation always yields both versions of its text. The comparison between surface forms and stems will be made later using the same folds and evaluation criteria.
+
+## Verify the transformation rules with controlled examples
+
+Before cleaning any project observation, the following tests use short, deliberately constructed strings to examine edge cases. These examples are not part of the Twitter dataset and are not used for training, EDA estimates or evaluation. They provide transparent tests of the implementation.
+
+```{r preprocessing-unit-tests}
+# Helper used for testing the adjacency contract, not for creating features.
+read_stream <- function(x) {
+  if (!length(x) || is.na(x) || !nzchar(x)) return(character(0))
+  strsplit(x, " ", fixed = TRUE)[[1L]]
+}
+adjacent_pairs_for_check <- function(stream_text) {
+  x <- read_stream(stream_text)
+  if (length(x) < 2L) return(character(0))
+  left <- x[-length(x)]
+  right <- x[-1L]
+  keep <- left != boundary_token & right != boundary_token
+  if (!any(keep)) return(character(0))
+  paste(left[keep], right[keep], sep = " ")
+}
+
+probe_text <- c(
+  "I can't use #iPhone5S!",
+  "It WONT work",
+  "Not good!",
+  "bad @example service",
+  "battery and service",
+  "bad https://example.com service",
+  "bad example@test.com service",
+  "great! product",
+  "#Apple #iOS7 99",
+  "working works worked",
+  "@example https://example.com",
+  "No, never say good."
+)
+probe <- preprocess_text(probe_text)
+probe_words <- lapply(probe, function(x) read_stream(x$clean_text))
+probe_pairs <- lapply(probe, function(x) adjacent_pairs_for_check(x$token_stream))
+
+stopifnot(
+  all(c("not", "iphone5s") %in% probe_words[[1L]]),
+  "not use" %in% probe_pairs[[1L]],
+  "not work" %in% probe_pairs[[2L]],
+  "not good" %in% probe_pairs[[3L]],
+  !("bad service" %in% probe_pairs[[4L]]),
+  !("battery service" %in% probe_pairs[[5L]]),
+  !("bad service" %in% probe_pairs[[6L]]),
+  !("bad service" %in% probe_pairs[[7L]]),
+  !("great product" %in% probe_pairs[[8L]]),
+  identical(probe_words[[9L]], "ios7"),
+  length(unique(read_stream(probe[[10L]]$stemmed_text))) == 1L,
+  probe[[11L]]$empty_text,
+  identical(probe[[11L]]$clean_text, ""),
+  all(c("no", "never") %in% probe_words[[12L]])
+)
+
+probe_table <- data.frame(
+  Example = probe_text,
+  Cleaned_words = vapply(probe, function(x) x$clean_text, character(1)),
+  Boundary_aware = vapply(probe, function(x) {
+    paste(read_stream(x$token_stream), collapse = " ")
+  }, character(1)),
+  Stemmed_words = vapply(probe, function(x) x$stemmed_text, character(1)),
+  stringsAsFactors = FALSE
+)
+# Display a short visual marker instead of the internal token.
+probe_table$Boundary_aware <- gsub(
+  boundary_token, "[gap]", probe_table$Boundary_aware, fixed = TRUE
+)
+show_table(probe_table, "Controlled examples demonstrating the fixed cleaning rules.")
+```
+
+The `r length(probe_text)` controlled examples confirm that negative operators survive contraction handling and stopword filtering, that alphanumeric product names remain intact, and that removed handles, hyperlinks, numbers, stopwords and punctuation do not create artificial adjacent words. The three inflected forms of "work" are reduced to one stem in the controlled example. A message containing only a mention and a URL becomes an empty lexical document, but remains a valid observation.
+
+# Apply the fixed pipeline to the audited data
+
+## Create one cleaned record per observation
+
+Each post is processed independently by the functions defined above. Both training and holdout records can be transformed at this stage because the operations do not estimate any statistic from the corpus, use the sentiment label, or depend on the position of a message in the dataset.
+
+The output retains stable IDs, the existing response and partition metadata alongside the four text fields. The original raw message and annotation score remain available in the audited dataset through `tweet_id`; they are deliberately not repeated in the cleaned output. 
+
+```{r apply-preprocessing}
+# The cleaning function receives only text, never Avg, Negative or assignments.
+processed <- preprocess_text(audited_tweets$Tweet)
+stopifnot(length(processed) == n_all)
+
+get_character <- function(name) {
+  vapply(processed, function(x) x[[name]], character(1))
+}
+get_integer <- function(name) {
+  vapply(processed, function(x) x[[name]], integer(1))
+}
+get_logical <- function(name) {
+  vapply(processed, function(x) x[[name]], logical(1))
+}
+
+cleaned_tweets <- data.frame(
+  tweet_id = audited_tweets$tweet_id,
+  Negative = as.character(audited_tweets$Negative),
+  text_group = audited_tweets$text_group,
+  partition = audited_tweets$partition,
+  cv_fold = audited_tweets$cv_fold,
+  clean_text = get_character("clean_text"),
+  token_stream = get_character("token_stream"),
+  stemmed_text = get_character("stemmed_text"),
+  stemmed_stream = get_character("stemmed_stream"),
+  clean_token_count = get_integer("token_count"),
+  empty_text = get_logical("empty_text"),
+  stringsAsFactors = FALSE
+)
+
+# Diagnostic counts are computed from the same transformation.
+# Only training diagnostics are summarized or exported.
+token_diagnostics <- data.frame(
+  tweet_id = cleaned_tweets$tweet_id,
+  candidate_n = get_integer("candidate_n"),
+  stopword_n = get_integer("stopword_n"),
+  domain_n = get_integer("domain_n"),
+  nonletter_n = get_integer("nonletter_n"),
+  stem_changed_n = get_integer("changed_n")
+)
+
+train_index <- which(cleaned_tweets$partition == "Train")
+test_index <- which(cleaned_tweets$partition == "Test")
+train_cleaned <- cleaned_tweets[train_index, , drop = FALSE]
+train_diagnostics <- token_diagnostics[train_index, , drop = FALSE]
+train_class <- factor(train_cleaned$Negative, levels = class_levels)
+
+stopifnot(
+  nrow(cleaned_tweets) == n_all,
+  identical(cleaned_tweets[manifest_columns], split_manifest),
+  identical(cleaned_tweets$Negative, as.character(audited_tweets$Negative)),
+  identical(token_diagnostics$tweet_id, cleaned_tweets$tweet_id),
+  length(train_index) == n_train,
+  length(test_index) == n_test,
+  all(cleaned_tweets$clean_token_count >= 0L),
+  identical(cleaned_tweets$empty_text,
+            cleaned_tweets$clean_token_count == 0L),
+  all(token_diagnostics$candidate_n ==
+        cleaned_tweets$clean_token_count + token_diagnostics$stopword_n +
+        token_diagnostics$domain_n + token_diagnostics$nonletter_n),
+  all(token_diagnostics$stem_changed_n <= cleaned_tweets$clean_token_count),
+  !anyNA(cleaned_tweets[setdiff(names(cleaned_tweets), "cv_fold")])
+)
+
+row_integrity <- data.frame(
+  Check = c("Rows retained", "Training rows retained", "Held-out rows retained",
+            "Split manifest matches", "Original sentiment labels preserved"),
+  Result = c(nrow(cleaned_tweets), nrow(train_cleaned), length(test_index),
+             "Yes", "Yes")
+)
+show_table(row_integrity, "Observation-level data integrity.")
+```
+
+All `r format(n_all, big.mark = ",")` observations are retained, along with their original response and grouping assignments. An empty cleaned string does not mean that the raw observation was invalid. Such rows must remain in the dataset: excluding them after cleaning would alter the evaluation sample and could preferentially remove certain sentiment classes.
+
+## Validate the delivered text representation
+
+The following checks confirm that the cleaned text and boundary-aware streams agree for every observation, both variants contain the same number of retained tokens, and no extracted lexical position contains an excluded token or the internal marker as a word.
+
+```{r validate-cleaned-text}
+stream_consistent <- function(readable, stream_text, stemmed, stem_stream_text,
+                              expected_count) {
+  words <- read_stream(readable)
+  stream <- read_stream(stream_text)
+  stems <- read_stream(stemmed)
+  ss <- read_stream(stem_stream_text)
+
+  identical(words, retained_words(stream)) &&
+    identical(stems, retained_words(ss)) &&
+    identical(stream == boundary_token, ss == boundary_token) &&
+    length(words) == expected_count &&
+    length(stems) == expected_count &&
+    !any(words %in% excluded_words) &&
+    !any(words %in% boundary_token) &&
+    !any(stems %in% boundary_token) &&
+    all(stringi::stri_detect_regex(words, "\\p{L}")) &&
+    (!length(stream) ||
+       (stream[1L] != boundary_token &&
+          stream[length(stream)] != boundary_token &&
+          !any(stream[-1L] == boundary_token &
+                 stream[-length(stream)] == boundary_token)))
+}
+
+stream_valid <- mapply(
+  stream_consistent,
+  cleaned_tweets$clean_text, cleaned_tweets$token_stream,
+  cleaned_tweets$stemmed_text, cleaned_tweets$stemmed_stream,
+  cleaned_tweets$clean_token_count,
+  USE.NAMES = FALSE
+)
+stopifnot(all(stream_valid))
+```
+
+All row-level token streams pass the structural checks. The marker represents a gap only, never a lexical feature. The stemmed stream retains exactly the same token positions and gap locations as its unstemmed counterpart.
+
+# Training-set preprocessing diagnostics
+
+## Token removal and lexical coverage
+
+The original word-like count from the audit includes material such as URL fragments and user handles. It is useful as a descriptive measure of message length, but is not the same counting unit as the current lexical tokenizer. For the formal accounting below, a *candidate token* is a word-like token containing a letter or number after normalization, masking and contraction expansion, before the fixed exclusions are applied. Removed spans and structural punctuation are not candidates.
+
+Among these candidates, the stopword, domain-exclusion and nonletter categories are mutually exclusive. The retained share is the number of retained lexical token occurrences divided by the number of candidate occurrences.
+
+```{r token-accounting}
+candidate_total <- sum(train_diagnostics$candidate_n)
+retained_total <- sum(train_cleaned$clean_token_count)
+stopword_total <- sum(train_diagnostics$stopword_n)
+domain_total <- sum(train_diagnostics$domain_n)
+nonletter_total <- sum(train_diagnostics$nonletter_n)
+
+stopifnot(
+  candidate_total > 0L,
+  retained_total > 0L,
+  candidate_total == retained_total + stopword_total +
+    domain_total + nonletter_total
+)
+
+removal_summary <- data.frame(
+  Category = c("Retained lexical tokens", "English stopwords",
+               "Domain-specific exclusions", "Tokens without letters"),
+  Token_occurrences = c(retained_total, stopword_total,
+                        domain_total, nonletter_total)
+)
+removal_summary$Share_of_candidates <-
+  removal_summary$Token_occurrences / candidate_total
+
+display_removal <- removal_summary
+display_removal$Share_of_candidates <- pct(display_removal$Share_of_candidates)
+show_table(display_removal, "Accounting of training lexical candidates.")
+
+empty_train_n <- sum(train_cleaned$empty_text)
+coverage_summary <- data.frame(
+  Measure = c("Training posts", "Candidate token occurrences",
+              "Retained token occurrences", "Mean retained tokens per post",
+              "Median retained tokens per post",
+              "Posts with at least one retained token",
+              "Empty cleaned posts"),
+  Value = c(n_train, candidate_total, retained_total,
+            mean(train_cleaned$clean_token_count),
+            median(train_cleaned$clean_token_count),
+            n_train - empty_train_n, empty_train_n)
+)
+show_table(coverage_summary, "Lexical coverage after preprocessing.")
+
+retained_share <- retained_total / candidate_total
+```
+
+The training posts produce `r format(candidate_total, big.mark = ",")` candidate-token occurrences after normalization and masking; `r format(retained_total, big.mark = ",")` remain after fixed exclusions, a retained share of **`r pct(retained_share)`**. The reduction reflects removal of routine grammatical terms, the fixed brand and retweet terms, and candidate strings without letters.
+
+A training post contains a median of `r median(train_cleaned$clean_token_count)` retained lexical tokens and a mean of `r num(mean(train_cleaned$clean_token_count))`. There are `r empty_train_n` empty cleaned training posts (`r pct(empty_train_n / n_train)`); `r if (empty_train_n == 0L) "every training post retains at least one lexical token under these rules." else "these posts will be retained and represented by zero lexical features, rather than silently deleted."` The amount of material available to the classifier is therefore constrained by both the original brevity of a tweet and the fixed cleaning rules.
+
+```{r plot-removal}
+removal_plot <- removal_summary
+removal_plot$Category <- factor(removal_plot$Category,
+                                levels = rev(removal_summary$Category))
+
+p_removal <- ggplot(removal_plot,
+                    aes(Share_of_candidates, Category)) +
+  geom_col(fill = neutral_color, width = 0.66) +
+  geom_text(aes(label = pct(Share_of_candidates, 1)), hjust = -0.12,
+            size = 3.4, color = "#203748") +
+  scale_x_continuous(labels = function(x) pct(x, 0),
+                     limits = c(0, 1.12),
+                     breaks = seq(0, 1, by = 0.2)) +
+  labs(title = "What remains after fixed token filtering?",
+       subtitle = "Training partition; denominator is normalized candidate occurrences",
+       x = "Share of candidate tokens", y = NULL)
+
+ggsave(file.path(figure_dir, "03_01_token_accounting.png"),
+       p_removal, width = 8.2, height = 4.6, dpi = 300, bg = "white")
+p_removal
+```
+
+The chart shows the relative contribution of each accounting category. A high rate of stopword removal may be expected in informal English, while the domain-specific category reflects the decision to exclude two specified tokens. 
+
+## Coverage by sentiment class
+
+Overall coverage may conceal differences between negative and comparison posts. If one class contains systematically shorter cleaned messages, the classifier may have fewer lexical signals available for that class. The following comparisons are descriptive and restricted to the training partition. All denominators include empty cleaned posts.
+
+```{r coverage-by-class}
+class_coverage <- do.call(rbind, lapply(class_levels, function(label) {
+  idx <- which(train_class == label)
+  counts <- train_cleaned$clean_token_count[idx]
+  candidates <- sum(train_diagnostics$candidate_n[idx])
+
+  data.frame(
+    Class = label,
+    Posts = length(idx),
+    Mean_retained_tokens = mean(counts),
+    Median_retained_tokens = median(counts),
+    Empty_posts = sum(counts == 0L),
+    Empty_share = mean(counts == 0L),
+    Candidate_occurrences = candidates,
+    Retained_occurrences = sum(counts),
+    Retained_share = if (candidates > 0L) sum(counts) / candidates else NA_real_,
+    stringsAsFactors = FALSE
+  )
+}))
+
+class_display <- class_coverage
+class_display$Empty_share <- pct(class_display$Empty_share)
+class_display$Retained_share <- pct(class_display$Retained_share)
+show_table(class_display, "Lexical coverage by sentiment class (training only).")
+
+negative_mean <- class_coverage$Mean_retained_tokens[
+  class_coverage$Class == "Negative"
+]
+comparison_mean <- class_coverage$Mean_retained_tokens[
+  class_coverage$Class == "Non-negative"
+]
+mean_difference <- negative_mean - comparison_mean
+
+plot_counts <- data.frame(
+  Class = train_class,
+  Retained_tokens = train_cleaned$clean_token_count
+)
+
+p_coverage <- ggplot(plot_counts,
+                    aes(Class, Retained_tokens, fill = Class)) +
+  geom_boxplot(width = 0.56, alpha = 0.85, outlier.alpha = 0.4,
+               show.legend = FALSE) +
+  scale_fill_manual(values = class_colors) +
+  labs(title = "Retained lexical information by sentiment class",
+       subtitle = "Training partition; zero-token posts are included",
+       x = NULL, y = "Retained tokens per post")
+
+ggsave(file.path(figure_dir, "03_02_training_coverage_by_class.png"),
+       p_coverage, width = 8.2, height = 4.6, dpi = 300, bg = "white")
+p_coverage
+```
+
+Negative training posts contain an average of `r num(negative_mean)` retained words, compared with `r num(comparison_mean)` for the comparison class. The observed mean difference (negative minus comparison) is `r num(mean_difference)` words, so negative posts are `r if (mean_difference > 0) "longer in the cleaned representation on average" else if (mean_difference < 0) "shorter in the cleaned representation on average" else "equal in mean cleaned length"`.
+
+Variation within each class is also visible in the boxplot. The comparison does not demonstrate that longer text causes a particular sentiment, or that adding more tokens improves classification. It motivates preserving all observations and checking class-specific recall and precision during model evaluation.
+
+## Effect of stemming
+
+Stemming should alter lexical forms without deleting token occurrences or moving their boundaries. Its immediate effect can be measured by the number of token positions that change and by the number of distinct surface forms and stems in the training corpus.
+
+```{r stemming-diagnostics}
+training_words <- unlist(lapply(train_cleaned$clean_text, read_stream),
+                         use.names = FALSE)
+training_stems <- unlist(lapply(train_cleaned$stemmed_text, read_stream),
+                         use.names = FALSE)
+
+stopifnot(length(training_words) == retained_total,
+          length(training_stems) == retained_total)
+
+surface_types <- length(unique(training_words))
+stem_types <- length(unique(training_stems))
+changed_total <- sum(train_diagnostics$stem_changed_n)
+changed_posts <- sum(train_diagnostics$stem_changed_n > 0L)
+
+stopifnot(surface_types > 0L, stem_types <= surface_types)
+type_reduction <- 1 - stem_types / surface_types
+
+stemming_summary <- data.frame(
+  Measure = c("Retained tokens before stemming",
+              "Retained tokens after stemming",
+              "Distinct surface forms", "Distinct stemmed forms",
+              "Token positions changed",
+              "Training posts with at least one changed token"),
+  Count = c(length(training_words), length(training_stems),
+            surface_types, stem_types, changed_total, changed_posts)
+)
+show_table(stemming_summary, "Effect of stemming on training lexical forms.")
+```
+
+The surface-form training representation contains `r format(surface_types, big.mark = ",")` distinct retained terms, while the stemmed alternative contains `r format(stem_types, big.mark = ",")`, a reduction of **`r pct(type_reduction)`** in distinct forms. The occurrence count remains `r format(retained_total, big.mark = ",")` in both representations, as intended. Stemming changes `r changed_total` token positions (`r pct(changed_total / retained_total)`) across `r changed_posts` training posts.
+
+A smaller set of lexical forms may improve feature support when related words share information, but that is not a guaranteed predictive benefit. The surface-form and stemmed versions will be assessed using the same training folds in the feature and modeling stages. This also preserves the option to favor surface forms when they offer a better balance between predictive quality and understandable marketing insight.
+
+# Export cleaned data and transformation metadata
+
+## Define the interface for feature engineering
+
+The main output, `outputs/data/cleaned_tweets.csv`, contains one row per cleaned observation. It includes the following columns:
+
+| Column | Type | Meaning and permitted use |
+|---|---|---|
+| `tweet_id` | Integer | Stable link back to the audit; never a predictor |
+| `Negative` | Character in CSV | Existing binary outcome; restore factor levels Negative, Non-negative |
+| `text_group` | Character | Original repeated-text group; never a predictor |
+| `partition` | Character | Saved Train or Test assignment; never a predictor |
+| `cv_fold` | Integer, blank for Test | Saved training validation fold; never a predictor |
+| `clean_text` | Character | Unstemmed retained words, separated by a single space; suitable for unigrams |
+| `token_stream` | Character | Unstemmed words and explicit gap markers; suitable for adjacent n-grams |
+| `stemmed_text` | Character | Parallel English-stemmed words; suitable for stemmed unigrams |
+| `stemmed_stream` | Character | Parallel stemmed words and gap markers; suitable for adjacent stemmed n-grams |
+| `clean_token_count` | Integer | Diagnostic number of retained lexical tokens; not a primary predictor |
+| `empty_text` | Logical | TRUE when no lexical token remains; diagnostic only |
+
+A document with no retained words is represented by an empty string in all four text columns. The held-out records contain a blank `cv_fold` by design. When reading the CSV in R, an empty text cell may be interpreted as missing depending on the import settings; restore it to `""` **only** in the four text columns and check that `clean_token_count` is zero. 
+
+For Stage 04, split each supplied text field on a single space; we do not apply a new generic punctuation-removal or stopword routine. For unigrams, we use `clean_text` or `stemmed_text`. For bigrams and other adjacent n-grams, we use `token_stream` or `stemmed_stream` .
+
+The fixed cleaning rules do not decide which retained words should enter a model. In each cross-validation fold, the feature vocabulary, document frequency thresholds and any IDF weights must be learned only from the analysis rows. The resulting transformation is then applied unchanged to the validation rows. After workflow selection, the feature pipeline can be refitted on the entire training partition and applied to the reserved holdout. 
+
+## Save the CSV
+
+```{r export-preprocessing}
+cleaned_path <- file.path(data_dir, "cleaned_tweets.csv")
+write.csv(cleaned_tweets, cleaned_path, row.names = FALSE,
+          fileEncoding = "UTF-8", na = "")
+```
+
+| Main output | Purpose |
+|---|---|
+| `outputs/data/cleaned_tweets.csv` | Cleaned surface-form and stemmed text linked to the saved outcome and split IDs |
+
+# Summary and next steps
+
+Text preprocessing transforms short, informal Apple-related Twitter posts into structured lexical sequences while preserving the original supervised-learning task.
+
+- **Data and assignment integrity:** all `r n_all` audited records remain available, and the original groups, partition labels, validation folds and sentiment outcomes are unchanged.
+- **Coverage:** fixed exclusions retain `r pct(retained_share)` of the training candidate-token occurrences. The `r empty_train_n` empty cleaned training records remain part of the analytical sample.
+- **Sentiment-sensitive language:** negation is retained, recognizable URLs and handles are masked, and alphanumeric product terms remain intact. 
+- **Representation:** the surface-form and stemmed alternatives preserve the same token occurrences and adjacency gaps. Stemming reduces distinct training forms by `r pct(type_reduction)`; the effect on out-of-sample classification remains an empirical question.
+- **Prevention of information leakage:** no vocabulary, document-frequency filter or inverse document frequency statistic is fitted across the full sample. Diagnostic results are calculated from the training partition and do not use held-out labels or content.
+
+Stage 04 will define and construct alternative document-term representations, including count-based features, TF-IDF weighting and adjacent n-grams, using the cleaned text. Candidate representations will be compared under the saved cross-validation design in Stage 05. At each fold, vocabulary selection and any data-dependent transformations will be fitted on the analysis subset alone. The reserved holdout will be used only after selecting the predictive workflow and decision threshold.
+
+# References
+
+Massachusetts Institute of Technology OpenCourseWare. (2017). *15.071 The Analytics Edge: Turning Tweets Into Knowledge—An Introduction to Text Analytics*. Spring 2017. Apple sentiment-mining case and human annotation protocol (`Unit5_Twitter.pdf`). [MIT OpenCourseWare](https://ocw.mit.edu/).
+
+Data source: `tweets.csv`, the annotated Apple-related Twitter dataset accompanying the case materials. This stage uses the audited CSV and saved CSV split manifest generated in Stage 01. Text transformations use the English stopword list provided by the R package `tm` and the English stemming algorithm provided by `SnowballC`.

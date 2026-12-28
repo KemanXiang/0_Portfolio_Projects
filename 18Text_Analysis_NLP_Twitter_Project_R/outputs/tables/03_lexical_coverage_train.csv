@@ -1,0 +1,8 @@
+"Measure","Value"
+"Training posts",826
+"Candidate token occurrences",10167
+"Retained token occurrences",6274
+"Mean retained tokens per post",7.5956416464891
+"Median retained tokens per post",7
+"Posts with at least one retained token",806
+"Empty cleaned posts",20

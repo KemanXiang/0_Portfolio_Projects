@@ -1,0 +1,28 @@
+Setting,Value
+audited_data_md5,02d7deaff9b1a04ed5854f69de8dd8cc
+split_manifest_md5,1764ff660a5021c90742cc62d2459267
+outcome_levels,Negative | Non-negative
+negative_cutoff,-1
+n_folds,5
+normalization,Unicode NFC
+case_locale,en
+email_pattern,"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
+url_pattern,(?i)(?:https?://|www\.|pic\.twitter\.com/|t\.co/|bit\.ly/|ow\.ly/|goo\.gl/)[^\s]+
+mention_pattern,(?<![\p{L}\p{N}_])@[A-Za-z0-9_]+
+span_pattern,"(?:(?i)(?:https?://|www\.|pic\.twitter\.com/|t\.co/|bit\.ly/|ow\.ly/|goo\.gl/)[^\s]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|(?<![\p{L}\p{N}_])@[A-Za-z0-9_]+)"
+hashtag_pattern,#(?=[\p{L}\p{N}_])
+token_pattern,[\p{L}\p{M}\p{N}_]+(?:'[\p{L}\p{M}\p{N}_]+)*|[^\s]
+boundary_token,zzpreprocessboundaryzz
+stopword_source,tm::stopwords('english')
+negators,no | not | nor | never
+domain_exclusions,apple | rt
+stemming_language,english
+stem_only_ascii_letters,TRUE
+empty_document_policy,Retain row; empty lexical representation
+diagnostic_scope,Train
+package_rmarkdown,2.25
+package_knitr,1.45
+package_ggplot2,3.4.4
+package_stringi,1.8.3
+package_tm,0.7.8
+package_SnowballC,0.7.1

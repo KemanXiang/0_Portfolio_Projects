@@ -1,0 +1,8 @@
+"Check","Count","Status"
+"Missing text",0,"Pass"
+"Blank text",0,"Pass"
+"Missing sentiment score",0,"Pass"
+"Non-finite score",0,"Pass"
+"Score outside [-2, 2]",0,"Pass"
+"Score inconsistent with 0.2 increments",0,"Pass"
+"Text containing Unicode replacement character",0,"Pass"

@@ -1,0 +1,882 @@
+---
+title: "Identifying Negative Consumer Sentiment Toward Apple in Social Media Text"
+subtitle: "01 — Data Audit and Preparation"
+author: "Keman Xiang"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    highlight: tango
+    code_folding: show
+    self_contained: true
+params:
+  project_dir: ""
+---
+
+# Introduction
+
+## Research background
+
+Consumers use social media to discuss product experiences, compare competing brands, react to announcements, and request assistance. These posts offer a potentially useful source of information about brand perceptions that complements structured surveys and customer-service records. However, informal language, spelling variation, abbreviations, sarcasm, and limited context make manual interpretation difficult, particularly when a firm must review a large volume of messages.
+
+This project examines sentiment expressed toward Apple in a collection of human-annotated Twitter posts. The historical sample includes discussions of iPhone models, mobile software, product features, price, and customer service. Some posts express personal evaluations, while others share news, promotional material, or opinions about competing brands. A brand mention alone is therefore not sufficient evidence of dissatisfaction.
+
+The analytical objective is to identify posts expressing negative sentiment toward Apple using textual information and to investigate how predictive classification can support brand monitoring and the prioritization of potentially negative feedback. The project treats the post, rather than the individual consumer, as the unit of analysis.
+
+## Research questions
+
+Three research questions guide the project:
+
+- **RQ1 — Text representation:** How do alternative text representations affect the identification of negative sentiment toward Apple?
+- **RQ2 — Predictive performance:** How do different supervised classification algorithms compare in identifying negative sentiment from social media text?
+- **RQ3 — Decision support:** How do classification thresholds change the trade-off between detecting negative posts and limiting the volume of messages requiring review?
+
+The analysis considers bag-of-words counts, TF-IDF weights, and unigram–bigram representations. Regularized logistic regression, multinomial Naive Bayes (for count features), classification trees, and random forests provide complementary predictive approaches. Model selection will emphasize precision–recall performance under class imbalance, rather than accuracy alone. Decision analysis will examine the consequences of false negatives and false positives under explicitly hypothetical review-cost or capacity scenarios.
+
+## Analytical structure
+
+The analysis is organized into seven connected R Markdown documents. Each stage reads the necessary outputs from earlier stages, so the project can be rerun without relying on objects left in an interactive R session.
+
+| Document | Analytical purpose |
+|---|---|
+| 01 — Data Audit and Preparation | Verify the data source, assess data quality, define the target, and establish the validation design. |
+| 02 — Exploratory Data Analysis | Examine sentiment, text lengths, vocabulary, and class-specific language patterns. |
+| 03 — Text Preprocessing | Normalize text, tokenize messages, and define rules for URLs, mentions, hashtags, stopwords, negation, and stemming. |
+| 04 — Text Feature Engineering | Define count, TF-IDF, and n-gram representations and train-only feature fitting. |
+| 05 — Predictive Modeling | Compare and tune classification models using grouped cross-validation. |
+| 06 — Model Evaluation and Threshold Analysis | Select an operating threshold using training predictions and evaluate the locked model on the held-out data. |
+| 07 — Model Interpretation and Marketing Implications | Examine predictive terms and errors, discuss review prioritization, and evaluate limitations. |
+
+
+# Environment
+
+## R environment
+
+The audit uses base R for data import, validation, and grouped partitioning; **stringi** for consistent text normalization and counting; **ggplot2** for visual summaries; and **knitr** for formatted tables. **rmarkdown** supports HTML rendering.
+
+Install any missing packages once in the RStudio Console before knitting the document:
+
+```{r install-packages, eval=FALSE}
+#install.packages(c("rmarkdown", "knitr", "ggplot2", "stringi"))
+# Optional for project-level dependency management:
+# install.packages("renv")
+```
+
+Package installation is deliberately excluded from automatic execution during knitting. This avoids unnecessary network requests and changes to the package environment. A project-level `renv` environment can be initialized separately in RStudio and updated once the full set of analytical dependencies has been established.
+
+```{r setup, message=FALSE, warning=FALSE}
+required_packages <- c("rmarkdown", "knitr", "ggplot2", "stringi")
+missing_packages <- required_packages[
+  !vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
+]
+
+if (length(missing_packages) > 0L) {
+  stop("Install the following R packages before knitting: ",
+       paste(missing_packages, collapse = ", "))
+}
+
+if (getRversion() < "3.6.0") {
+  stop("R 3.6.0 or later is required for the specified random-number settings.")
+}
+
+library(ggplot2)
+
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = TRUE,
+  fig.width = 8.2,
+  fig.height = 4.6,
+  dpi = 120,
+  fig.align = "center"
+)
+
+options(width = 95, scipen = 6)
+
+# Record separate seeds for the holdout and cross-validation assignments.
+split_seed <- 123L
+cv_seed <- 144L
+target_train_fraction <- 0.70
+target_test_fraction <- 1 - target_train_fraction
+n_folds <- 5L
+negative_cutoff <- -1
+
+RNGkind(kind = "Mersenne-Twister",
+        normal.kind = "Inversion",
+        sample.kind = "Rejection")
+
+class_levels <- c("Negative", "Non-negative")
+class_colors <- c("Negative" = "#B44740", "Non-negative" = "#527A91")
+
+theme_set(
+  theme_minimal(base_size = 12) +
+    theme(
+      panel.grid.minor = element_blank(),
+      plot.title.position = "plot",
+      plot.title = element_text(face = "bold", color = "#203748"),
+      plot.subtitle = element_text(color = "#52616B"),
+      legend.position = "bottom"
+    )
+)
+
+pct <- function(x, digits = 2L) {
+  paste0(formatC(100 * x, digits = digits, format = "f"), "%")
+}
+
+show_table <- function(x, caption) {
+  knitr::kable(x, format = "html", row.names = FALSE,
+               digits = 3, caption = caption, escape = TRUE)
+}
+```
+
+A fixed seed and an explicit random-number algorithm make the data assignments repeatable in a compatible R environment. 
+
+## Project paths and input
+
+The source data file is `tweets.csv`. The recommended layout is to put this R Markdown document in the project root and the CSV in `data/`, or place both files in the same directory. A document stored one level below the project root is also supported. The optional YAML parameter `project_dir` can specify an explicit project root if required.
+
+```{r project-paths}
+find_project_root <- function(explicit_root = NULL) {
+  if (!is.null(explicit_root) && nzchar(explicit_root)) {
+    candidates <- normalizePath(explicit_root, mustWork = TRUE)
+  } else {
+    here <- normalizePath(getwd(), mustWork = TRUE)
+    candidates <- unique(c(here, dirname(here)))
+  }
+
+  for (root in candidates) {
+    paths <- c(file.path(root, "data", "tweets.csv"),
+               file.path(root, "tweets.csv"))
+    existing <- paths[file.exists(paths) & !dir.exists(paths)]
+
+    if (length(existing) > 0L) {
+      # If both conventional paths exist, avoid silently choosing different data.
+      if (length(existing) > 1L &&
+          length(unique(unname(tools::md5sum(existing)))) > 1L) {
+        stop("Two different tweets.csv files found in: ", root,
+             ". Keep the intended input at one location.")
+      }
+      return(list(root = root,
+                  input = normalizePath(existing[1], mustWork = TRUE)))
+    }
+  }
+
+  stop("tweets.csv not found. Place it in data/ or beside this Rmd, ",
+       "or set params$project_dir to the project root.")
+}
+
+project <- find_project_root(params$project_dir)
+project_root <- project$root
+input_path <- project$input
+input_md5 <- unname(tools::md5sum(input_path))
+
+data_dir <- file.path(project_root, "outputs", "data")
+table_dir <- file.path(project_root, "outputs", "tables")
+dir.create(data_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(table_dir, recursive = TRUE, showWarnings = FALSE)
+
+source_info <- data.frame(
+  Item = c("Source file", "File size (bytes)", "MD5 checksum"),
+  Value = c(basename(input_path),
+            as.character(file.info(input_path)$size),
+            input_md5)
+)
+show_table(source_info, "Input file identification.")
+```
+
+The checksum fingerprints the exact file used in this run, enabling subsequent stages to detect accidental changes in the input. The CSV is never modified. Derived data and audit tables are written to the `outputs/` directory only.
+
+# Data source and target measurement
+
+## Dataset provenance
+
+The `tweets.csv` dataset accompanies the Apple sentiment-mining case in MIT OpenCourseWare's *15.071 The Analytics Edge* (Spring 2017), specifically the unit *Turning Tweets Into Knowledge: An Introduction to Text Analytics*. The case describes a human annotation task administered through Amazon Mechanical Turk. Five workers evaluated the sentiment expressed toward Apple using a five-point scale:
+
+| Individual rating | Interpretation |
+|---:|---|
+| -2 | Strongly negative |
+| -1 | Negative |
+| 0 | Neutral |
+| +1 | Positive |
+| +2 | Strongly positive |
+
+For post $i$, the recorded target measurement is
+
+$$
+\mathrm{Avg}_i = \frac{1}{5}\sum_{j=1}^{5} s_{ij},
+\qquad s_{ij}\in\{-2,-1,0,1,2\}.
+$$
+
+Averaging captures an aggregate human judgment; it does not guarantee agreement among annotators. With five integer-valued ratings, the resulting score lies between -2 and +2 in increments of 0.2. Individual ratings are not supplied, so inter-rater reliability or the precise extent of disagreement cannot be calculated.
+
+## Data import and structure
+
+The CSV contains quoted text fields, including embedded commas and quotation marks. A CSV parser is therefore necessary; splitting rows on commas would corrupt the text. Reading lines through a text connection also supports the source file's line-ending convention before parsing it as CSV. Fields are preserved as character text, and the sentiment score is explicitly converted to numeric form. No text normalization or model features are applied at this stage.
+
+```{r import-data}
+# readLines supports CR, LF and CRLF line endings.
+# Joining lines standardizes record separators in memory only.
+csv_lines <- readLines(input_path, encoding = "UTF-8", warn = FALSE)
+
+tweets <- read.csv(
+  text = paste(csv_lines, collapse = "\n"),
+  header = TRUE,
+  colClasses = c("character", "numeric"),
+  stringsAsFactors = FALSE,
+  check.names = FALSE,
+  strip.white = FALSE,
+  comment.char = "",
+  fill = FALSE,
+  row.names = NULL,
+  na.strings = c("", "NA")
+)
+
+stopifnot(
+  identical(names(tweets), c("Tweet", "Avg")),
+  is.character(tweets$Tweet),
+  is.numeric(tweets$Avg),
+  nrow(tweets) > 0L
+)
+
+n_observations <- nrow(tweets)
+n_original_variables <- ncol(tweets)
+
+# A stable identifier based on the source observation order.
+tweets$tweet_id <- seq_len(n_observations)
+
+data_structure <- data.frame(
+  Variable = c("Tweet", "Avg"),
+  Type = vapply(tweets[c("Tweet", "Avg")], typeof, character(1)),
+  Description = c(
+    "Original Twitter post text",
+    "Mean of five human sentiment ratings toward Apple"
+  )
+)
+
+show_table(data_structure, "Data dictionary for the source variables.")
+```
+
+The input contains **`r format(n_observations, big.mark = ",")` observations and `r n_original_variables` source variables**. Each row represents an annotated post. The original `Tweet` and `Avg` values will be retained. The new `tweet_id` is an internal row identifier.
+
+# Data quality assessment
+
+## Missingness, validity, and integrity
+
+Missing text cannot provide input features, and a missing or invalid sentiment score cannot provide a supervised learning target. The following checks therefore examine missing values, blank text, finite scores, the allowable score range, and consistency with the annotation scale. 
+
+```{r quality-checks}
+missing_text <- sum(is.na(tweets$Tweet))
+blank_text <- sum(!is.na(tweets$Tweet) &
+                    stringi::stri_trim_both(tweets$Tweet) == "")
+missing_score <- sum(is.na(tweets$Avg))
+nonfinite_score <- sum(!is.na(tweets$Avg) & !is.finite(tweets$Avg))
+
+finite_scores <- tweets$Avg[is.finite(tweets$Avg)]
+out_of_range <- sum(finite_scores < -2 | finite_scores > 2)
+off_scale <- sum(abs(5 * finite_scores - round(5 * finite_scores)) > 1e-8)
+replacement_characters <- sum(
+  stringi::stri_detect_fixed(tweets$Tweet, "\uFFFD"), na.rm = TRUE
+)
+
+quality_checks <- data.frame(
+  Check = c("Missing text", "Blank text", "Missing sentiment score",
+            "Non-finite score", "Score outside [-2, 2]",
+            "Score inconsistent with 0.2 increments",
+            "Text containing Unicode replacement character"),
+  Count = c(missing_text, blank_text, missing_score, nonfinite_score,
+            out_of_range, off_scale, replacement_characters)
+)
+quality_checks$Status <- ifelse(
+  quality_checks$Count == 0L, "Pass", "Review"
+)
+
+show_table(quality_checks, "Data integrity audit.")
+
+# Do not silently drop or impute invalid source observations.
+if (any(quality_checks$Count[1:6] > 0L)) {
+  stop("The source integrity checks failed. Review the input before proceeding.")
+}
+```
+
+The source has `r missing_text` missing text values, `r blank_text` blank messages, and `r missing_score` missing scores. All observed scores satisfy the specified range and increment checks. The analytical sample can therefore retain all `r format(n_observations, big.mark = ",")` records without imputing labels or removing observations on these grounds.
+
+The absence of missing values does not imply that every post carries meaningful sentiment. Messages consisting largely of mentions, links, punctuation, or promotional text may provide little substantive evidence. Some characters may also have been lost before the dataset was supplied; the encoding check cannot detect all such historical losses. These characteristics will be examined in later exploratory and preprocessing stages rather than treated as automatic reasons for deletion.
+
+## Text length and source ordering
+
+Text length provides a basic measure of how much lexical material is present. The audit counts word-like units using a Unicode-aware regular expression that recognizes word characters and internal apostrophes. It is a descriptive proxy rather than a linguistic word count: URLs, hashtags, and handles can contribute multiple units. The modeling tokenizer will be defined separately.
+
+```{r text-length}
+tweets$word_count <- stringi::stri_count_regex(
+  tweets$Tweet, "\\b[\\w']+\\b"
+)
+tweets$character_count <- stringi::stri_length(tweets$Tweet)
+
+length_summary <- data.frame(
+  Measure = c("Word-like units", "Characters"),
+  Mean = c(mean(tweets$word_count), mean(tweets$character_count)),
+  SD = c(sd(tweets$word_count), sd(tweets$character_count)),
+  Median = c(median(tweets$word_count), median(tweets$character_count)),
+  Minimum = c(min(tweets$word_count), min(tweets$character_count)),
+  Maximum = c(max(tweets$word_count), max(tweets$character_count))
+)
+show_table(length_summary, "Descriptive measures of raw text length.")
+
+score_sorted <- all(diff(tweets$Avg) <= 0)
+```
+
+A post contains approximately `r round(mean(tweets$word_count), 2)` word-like units on average, with a median of `r median(tweets$word_count)`. The range is `r min(tweets$word_count)` to `r max(tweets$word_count)`. The brevity of the posts motivates sparse lexical representations and careful handling of short phrases and negation.
+
+The recorded scores are `r if (score_sorted) "in non-increasing order" else "not strictly in non-increasing order"` in the source file. Row position is not a time variable. An ordinary sequential split could substantially distort class representation, and row identifiers could inadvertently encode label information. The partitioning procedure below therefore randomizes text groups within sentiment strata and excludes row order from the predictor set.
+
+# Sentiment distribution and target construction
+
+## Distribution of the annotated score
+
+Before reducing the score to a classification target, the analysis describes its original distribution. This preserves information about the central tendency, variability, and frequency of each attainable sentiment value.
+
+```{r score-summary}
+score_summary <- data.frame(
+  Statistic = c("Observations", "Mean", "Standard deviation",
+                "Minimum", "First quartile", "Median",
+                "Third quartile", "Maximum"),
+  Value = c(n_observations, mean(tweets$Avg), sd(tweets$Avg),
+            min(tweets$Avg), unname(quantile(tweets$Avg, 0.25)),
+            median(tweets$Avg), unname(quantile(tweets$Avg, 0.75)),
+            max(tweets$Avg))
+)
+show_table(score_summary, "Descriptive statistics of the annotated sentiment score.")
+
+score_counts <- data.frame(
+  Avg = seq(-2, 2, by = 0.2),
+  Count = as.integer(table(factor(round(tweets$Avg, 1),
+                                  levels = round(seq(-2, 2, by = 0.2), 1))))
+)
+score_counts$Pct <- score_counts$Count / n_observations
+score_counts$Class <- factor(
+  ifelse(round(score_counts$Avg, 1) <= negative_cutoff,
+         "Negative", "Non-negative"),
+  levels = class_levels
+)
+
+ggplot(score_counts, aes(x = Avg, y = Count, fill = Class)) +
+  geom_col(width = 0.17) +
+  geom_vline(xintercept = negative_cutoff + 0.1,
+             linetype = "dashed", color = "#505C64") +
+  scale_fill_manual(values = class_colors, name = "Classification target") +
+  scale_x_continuous(breaks = seq(-2, 2, by = 0.4)) +
+  labs(
+    title = "Distribution of human-annotated sentiment",
+    subtitle = "Scores at or below -1 are classified as negative",
+    x = "Mean sentiment rating (Avg)",
+    y = "Number of posts"
+  )
+```
+
+The mean score is `r round(mean(tweets$Avg), 3)` and the median is `r median(tweets$Avg)`. The score distribution spans the full range from `r min(tweets$Avg)` to `r max(tweets$Avg)`. A negative sample mean indicates that the average annotation in this dataset is below neutral.
+
+```{r score-sign}
+sign_levels <- c("Below zero", "Exactly zero", "Above zero")
+score_sign <- factor(ifelse(tweets$Avg < 0, "Below zero",
+                     ifelse(tweets$Avg == 0, "Exactly zero", "Above zero")),
+                     levels = sign_levels)
+sign_counts <- as.integer(table(score_sign))
+sign_summary <- data.frame(
+  Score = sign_levels, Count = sign_counts,
+  Percentage = pct(sign_counts / n_observations)
+)
+show_table(sign_summary, "Sentiment scores grouped by their sign.")
+```
+
+There are `r sign_counts[1]` posts with below-zero average scores, `r sign_counts[2]` with exactly zero, and `r sign_counts[3]` with above-zero scores. A zero average is not necessarily evidence that all annotators regarded the post as neutral: opposing ratings can cancel out.
+
+## Binary classification label
+
+The project's primary task is to identify clearly negative sentiment, defined by an average annotation of -1 or below. Accordingly, the outcome is
+
+$$
+Y_i =
+\begin{cases}
+1, & \mathrm{Avg}_i \leq -1,\\
+0, & \mathrm{Avg}_i > -1.
+\end{cases}
+$$
+
+The cutoff is an operational definition chosen to identify negative evaluations meeting this stricter operational definition. It is distinct from the probability threshold that will later determine whether a fitted model flags a post for review.
+
+```{r target-construction}
+tweets$Negative <- factor(
+  ifelse(tweets$Avg <= negative_cutoff, "Negative", "Non-negative"),
+  levels = class_levels
+)
+
+class_counts <- as.integer(table(tweets$Negative))
+class_summary <- data.frame(
+  Class = factor(class_levels, levels = class_levels),
+  Count = class_counts,
+  Proportion = class_counts / n_observations,
+  Percentage = pct(class_counts / n_observations)
+)
+show_table(class_summary[c("Class", "Count", "Percentage")],
+           "Distribution of the binary classification target.")
+
+ggplot(class_summary, aes(x = Class, y = Count, fill = Class)) +
+  geom_col(width = 0.58, show.legend = FALSE) +
+  geom_text(aes(label = paste0(Count, " (", Percentage, ")")),
+            vjust = -0.5, size = 4) +
+  scale_fill_manual(values = class_colors) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.14))) +
+  labs(
+    title = "Negative sentiment is the minority class",
+    x = NULL, y = "Number of posts"
+  )
+
+mildly_negative <- sum(tweets$Avg < 0 & tweets$Avg > negative_cutoff)
+boundary_count <- sum(tweets$Avg == negative_cutoff)
+```
+
+The target identifies `r class_counts[1]` negative posts (`r class_summary$Percentage[1]`) and `r class_counts[2]` posts in the comparison class (`r class_summary$Percentage[2]`). The label **Non-negative** is shorthand for *not meeting the project's negative cutoff*, not a claim that every such message expresses neutral or positive sentiment. In fact, `r mildly_negative` posts with mildly negative average scores remain in this comparison class, and `r boundary_count` observations fall exactly on the inclusive cutoff.
+
+The original `Avg` score is retained for descriptive analysis and possible label-definition sensitivity checks. It must be excluded from all predictive inputs, since `Negative` is constructed directly from it. The first factor level is intentionally the negative target class, so later evaluation can consistently treat **Negative** as the event of interest.
+
+## Class imbalance and the reference classifier
+
+A majority-class classifier that always predicts Non-negative supplies a simple reference. Accuracy alone is potentially misleading because the majority class greatly exceeds the negative class.
+
+```{r majority-baseline}
+negative_prevalence <- class_counts[1] / n_observations
+majority_accuracy <- class_counts[2] / n_observations
+
+baseline_full <- data.frame(
+  Metric = c("Accuracy", "Negative-class recall", "Specificity",
+             "Balanced accuracy", "Negative prevalence"),
+  Value = c(pct(majority_accuracy), "0.00%", "100.00%", "50.00%",
+            pct(negative_prevalence))
+)
+show_table(baseline_full, "All-Non-negative reference on the full sample.")
+```
+
+An always-Non-negative rule would obtain `r pct(majority_accuracy)` accuracy on the full dataset but detect none of the negative posts. Its negative-class precision is undefined because it flags no posts. This benchmark is descriptive and is not a holdout performance estimate.
+
+For model comparison, the project will use precision–recall area (with a consistently specified computation convention) as the primary metric, supplemented by recall, precision, F1, ROC-AUC, balanced accuracy, and confusion matrices. The prevalence of negative cases provides the relevant no-skill precision–recall reference; on the held-out set it must be recalculated using that set's prevalence.
+
+## Sensitivity to the label definition
+
+Changing the cutoff changes the task itself, not simply how a model makes predictions. A small sensitivity audit illustrates how much the class balance depends on the operational definition.
+
+```{r label-sensitivity}
+candidate_cutoffs <- c(-1.2, -1, -0.8)
+sensitivity_counts <- vapply(candidate_cutoffs,
+                             function(x) sum(tweets$Avg <= x),
+                             integer(1))
+
+label_sensitivity <- data.frame(
+  Cutoff = candidate_cutoffs,
+  Negative = sensitivity_counts,
+  Non_negative = n_observations - sensitivity_counts,
+  Negative_prevalence = pct(sensitivity_counts / n_observations)
+)
+show_table(label_sensitivity, "Descriptive sensitivity to alternative label cutoffs.")
+```
+
+The stricter cutoff of -1.2 identifies `r sensitivity_counts[1]` posts, whereas the more inclusive cutoff of -0.8 identifies `r sensitivity_counts[3]` posts. The primary cutoff remains fixed at -1. 
+
+# Duplicate-text audit
+
+## Exact duplicates and variation in annotations
+
+Repeated posts may arise through reposting, promotional campaigns, or ordinary repetition. Identical text can also receive different average human ratings. Deleting all repeated text would discard valid annotations and change the sample's composition. Conversely, assigning copies of the same text to training and testing could exaggerate out-of-sample performance because a model might recognize a message it has already encountered.
+
+The audit distinguishes an exact duplicate observation (same text and score) from repeated text (same text irrespective of score). It also defines a conservative grouping key to recognize differences in capitalization, Unicode composition, and whitespace only.
+
+```{r duplicate-audit}
+# Exact string comparison without changing the original text.
+exact_text_group <- match(tweets$Tweet, unique(tweets$Tweet))
+raw_groups <- split(tweets$Avg, exact_text_group)
+
+# Normalize only case, Unicode composition, and whitespace.
+# This key is used exclusively to group records for validation.
+normalize_group_key <- function(x) {
+  x <- stringi::stri_trans_nfc(x)
+  x <- stringi::stri_trans_tolower(x, locale = "en")
+  x <- stringi::stri_replace_all_regex(x, "\\s+", " ")
+  stringi::stri_trim_both(x)
+}
+
+group_key <- normalize_group_key(tweets$Tweet)
+tweets$text_group <- sprintf("G%04d", match(group_key, unique(group_key)))
+normalized_groups <- split(tweets$Avg, tweets$text_group)
+
+summarize_groups <- function(groups) {
+  sizes <- lengths(groups)
+  repeated <- groups[sizes > 1L]
+  data.frame(
+    Unique_text_groups = length(groups),
+    Repeated_groups = sum(sizes > 1L),
+    Rows_in_repeated_groups = sum(sizes[sizes > 1L]),
+    Repeated_rows_beyond_first = sum(pmax(sizes - 1L, 0L)),
+    Groups_with_different_scores = sum(vapply(
+      repeated, function(x) length(unique(x)) > 1L, logical(1)
+    )),
+    Groups_with_different_binary_labels = sum(vapply(
+      repeated, function(x) length(unique(x <= negative_cutoff)) > 1L,
+      logical(1)
+    )),
+    Largest_group = max(sizes)
+  )
+}
+
+raw_dup <- summarize_groups(raw_groups)
+normalized_dup <- summarize_groups(normalized_groups)
+identical_record_duplicates <- sum(duplicated(tweets[c("Tweet", "Avg")]))
+
+duplicate_audit <- data.frame(
+  Measure = c(
+    "Unique text groups", "Repeated text groups",
+    "Observations belonging to repeated groups",
+    "Repeated observations beyond first",
+    "Groups with differing Avg scores",
+    "Groups with differing binary labels",
+    "Largest text group"
+  ),
+  Exact_text = as.integer(unlist(raw_dup, use.names = FALSE)),
+  Normalized_text = as.integer(unlist(normalized_dup, use.names = FALSE))
+)
+
+show_table(duplicate_audit, "Comparison of exact and normalized text grouping.")
+```
+
+There are `r identical_record_duplicates` duplicate observations beyond the first occurrence when both `Tweet` and `Avg` are considered. Using the text alone, `r raw_dup$Repeated_rows_beyond_first` records are repeated occurrences across `r raw_dup$Repeated_groups` distinct repeated strings. Conservative normalization yields `r normalized_dup$Unique_text_groups` distinct text groups and identifies `r normalized_dup$Repeated_rows_beyond_first` repeated occurrences across `r normalized_dup$Repeated_groups` groups.
+
+Among normalized repeated groups, `r normalized_dup$Groups_with_different_scores` have more than one average score, but `r normalized_dup$Groups_with_different_binary_labels` cross the selected binary-label boundary. Variation in average scores indicates differing recorded judgments across repeated records.
+
+## Group sizes and handling decisions
+
+```{r group-summary}
+group_indices <- split(seq_len(n_observations), tweets$text_group)
+
+group_stats <- data.frame(
+  text_group = names(group_indices),
+  n = lengths(group_indices),
+  negative_n = vapply(group_indices, function(idx) {
+    sum(tweets$Negative[idx] == "Negative")
+  }, integer(1)),
+  row.names = NULL
+)
+
+group_stats$non_negative_n <- group_stats$n - group_stats$negative_n
+
+# A mixed stratum is retained if a group has both binary outcomes.
+group_stats$stratum <- ifelse(
+  group_stats$negative_n == group_stats$n, "Negative",
+  ifelse(group_stats$negative_n == 0L, "Non-negative", "Mixed")
+)
+
+group_distribution <- as.data.frame(table(group_stats$n))
+names(group_distribution) <- c("Group_size", "Number_of_groups")
+group_distribution$Group_size <- as.integer(
+  as.character(group_distribution$Group_size)
+)
+group_distribution$Observations <-
+  group_distribution$Group_size * group_distribution$Number_of_groups
+
+show_table(group_distribution, "Distribution of normalized text-group sizes.")
+
+repeated_group_summary <- group_stats[group_stats$n > 1L,
+                                      c("text_group", "n", "negative_n",
+                                        "non_negative_n", "stratum")]
+repeated_group_summary <- repeated_group_summary[
+  order(-repeated_group_summary$n, repeated_group_summary$text_group), ]
+show_table(repeated_group_summary, "Repeated group sizes and binary labels (text omitted).")
+```
+
+The project retains all row-level annotations and uses `text_group` to assign repeated strings to the same data partition and cross-validation fold. The grouping key is separate from the text used for modeling. It deliberately does not remove URLs, punctuation, mentions, or content words for grouping, since aggressive normalization can merge genuinely different messages.
+
+This rule reduces exact and simple normalized-text leakage. 
+
+# Group-aware validation design
+
+## Holdout strategy
+
+The model will ultimately predict sentiment on messages not used during model development. An approximately 70/30 training/test split is therefore established at the beginning of the project. Grouped assignment prevents normalized copies of the same text from crossing the split. Stratification preserves the negative class as closely as possible.
+
+The assignment procedure operates at the group level:
+
+1. Summarize each text group by its number of rows and class composition.
+2. Randomly permute groups within each class-composition stratum.
+3. Allocate a prefix of the shuffled groups whose cumulative number of observations is closest to 30% of the stratum to the test set.
+4. Assign the remaining groups to training.
+
+Using cumulative row counts rather than group counts avoids over- or under-representing large duplicate groups. Mixed-label groups, if present, receive their own stratum without splitting the group. The resulting proportions are approximate because groups are indivisible.
+
+```{r grouped-holdout}
+shuffle_indices <- function(idx) {
+  if (length(idx) == 0L) return(idx)
+  idx[sample.int(length(idx))]
+}
+
+assign_holdout <- function(groups, test_fraction, seed) {
+  set.seed(seed)
+  groups$partition <- "Train"
+
+  for (s in unique(groups$stratum)) {
+    idx <- shuffle_indices(which(groups$stratum == s))
+    target_n <- round(sum(groups$n[idx]) * test_fraction)
+    cumulative_n <- c(0L, cumsum(groups$n[idx]))
+
+    # Zero represents assigning no groups from this stratum to test.
+    k <- which.min(abs(cumulative_n - target_n)) - 1L
+
+    if (k > 0L) {
+      groups$partition[idx[seq_len(k)]] <- "Test"
+    }
+  }
+  groups
+}
+
+group_stats <- assign_holdout(group_stats, target_test_fraction, split_seed)
+tweets$partition <- group_stats$partition[
+  match(tweets$text_group, group_stats$text_group)
+]
+
+train_idx <- which(tweets$partition == "Train")
+test_idx <- which(tweets$partition == "Test")
+train_groups <- unique(tweets$text_group[train_idx])
+test_groups <- unique(tweets$text_group[test_idx])
+holdout_overlap <- intersect(train_groups, test_groups)
+
+stopifnot(
+  !anyNA(tweets$partition),
+  all(tweets$partition %in% c("Train", "Test")),
+  length(train_idx) + length(test_idx) == n_observations,
+  length(intersect(train_idx, test_idx)) == 0L,
+  length(holdout_overlap) == 0L,
+  all(table(tweets$Negative[train_idx]) > 0L),
+  all(table(tweets$Negative[test_idx]) > 0L)
+)
+
+summarize_partition <- function(label, idx) {
+  data.frame(
+    Partition = label,
+    Observations = length(idx),
+    Text_groups = length(unique(tweets$text_group[idx])),
+    Negative = sum(tweets$Negative[idx] == "Negative"),
+    Non_negative = sum(tweets$Negative[idx] == "Non-negative"),
+    Sample_share = pct(length(idx) / n_observations),
+    Negative_prevalence = pct(mean(tweets$Negative[idx] == "Negative"))
+  )
+}
+
+partition_summary <- rbind(
+  summarize_partition("Train", train_idx),
+  summarize_partition("Test", test_idx)
+)
+show_table(partition_summary, "Grouped and stratified holdout assignment.")
+```
+
+The training partition contains `r length(train_idx)` observations (`r pct(length(train_idx) / n_observations)`), and the test partition contains `r length(test_idx)` (`r pct(length(test_idx) / n_observations)`). Their negative-class prevalences are `r pct(mean(tweets$Negative[train_idx] == "Negative"))` and `r pct(mean(tweets$Negative[test_idx] == "Negative"))`, respectively. There are `r length(holdout_overlap)` shared normalized text groups. Thus, repeated copies are not separated across the two partitions.
+
+The held-out data will be reserved for final evaluation of the selected workflow. The current audit reports only basic integrity and partition-level counts; subsequent exploratory comparisons of class-specific words and model-development decisions will use training data. The full sample's aggregate descriptive statistics are not inputs to the predictive workflow.
+
+## Five-fold grouped cross-validation
+
+The training partition is divided into five validation folds for model comparison and hyperparameter selection. Groups are processed in descending order of size, after random tie-breaking, and allocated to the currently least populated fold within their stratum. The allocation balances group indivisibility with class representation and preserves the same fold assignments for all candidate models.
+
+```{r grouped-cv}
+assign_cv_folds <- function(groups, k, seed) {
+  set.seed(seed)
+  groups$cv_fold <- NA_integer_
+
+  for (s in unique(groups$stratum)) {
+    idx <- which(groups$partition == "Train" & groups$stratum == s)
+    if (!length(idx)) next
+
+    # Randomize ties, then allocate larger groups first.
+    idx <- shuffle_indices(idx)
+    idx <- idx[order(groups$n[idx], decreasing = TRUE, method = "radix")]
+    fold_load <- integer(k)
+
+    for (j in idx) {
+      candidates <- which(fold_load == min(fold_load))
+      chosen <- candidates[sample.int(length(candidates), 1L)]
+      groups$cv_fold[j] <- chosen
+      fold_load[chosen] <- fold_load[chosen] + groups$n[j]
+    }
+  }
+  groups
+}
+
+group_stats <- assign_cv_folds(group_stats, n_folds, cv_seed)
+tweets$cv_fold <- group_stats$cv_fold[
+  match(tweets$text_group, group_stats$text_group)
+]
+
+stopifnot(
+  all(!is.na(tweets$cv_fold[train_idx])),
+  all(is.na(tweets$cv_fold[test_idx])),
+  all(tweets$cv_fold[train_idx] %in% seq_len(n_folds))
+)
+
+fold_summary <- do.call(rbind, lapply(seq_len(n_folds), function(fold) {
+  validation_idx <- which(tweets$partition == "Train" &
+                            tweets$cv_fold == fold)
+  analysis_idx <- setdiff(train_idx, validation_idx)
+
+  overlapping_groups <- intersect(
+    unique(tweets$text_group[analysis_idx]),
+    unique(tweets$text_group[validation_idx])
+  )
+
+  stopifnot(
+    length(validation_idx) > 0L,
+    all(table(tweets$Negative[validation_idx]) > 0L),
+    all(table(tweets$Negative[analysis_idx]) > 0L),
+    length(overlapping_groups) == 0L
+  )
+
+  data.frame(
+    Fold = fold,
+    Analysis_n = length(analysis_idx),
+    Validation_n = length(validation_idx),
+    Validation_groups = length(unique(tweets$text_group[validation_idx])),
+    Negative = sum(tweets$Negative[validation_idx] == "Negative"),
+    Non_negative = sum(tweets$Negative[validation_idx] == "Non-negative"),
+    Negative_prevalence = pct(mean(tweets$Negative[validation_idx] == "Negative")),
+    Shared_groups = length(overlapping_groups)
+  )
+}))
+
+stopifnot(sum(fold_summary$Validation_n) == length(train_idx))
+
+show_table(fold_summary, "Five-fold validation assignments within the training partition.")
+```
+
+All five validation folds contain both classes, and no fold shares a normalized text group with its corresponding analysis set. The negative validation counts range from `r min(fold_summary$Negative)` to `r max(fold_summary$Negative)`. Every training observation appears in exactly one validation fold. Test observations have missing fold assignments by design and are never used for cross-validation.
+
+```{r fold-plot}
+fold_plot_data <- rbind(
+  data.frame(Fold = fold_summary$Fold, Class = "Negative",
+             Count = fold_summary$Negative),
+  data.frame(Fold = fold_summary$Fold, Class = "Non-negative",
+             Count = fold_summary$Non_negative)
+)
+fold_plot_data$Class <- factor(fold_plot_data$Class, levels = class_levels)
+
+ggplot(fold_plot_data, aes(x = factor(Fold), y = Count, fill = Class)) +
+  geom_col(position = position_dodge(width = 0.75), width = 0.65) +
+  geom_text(aes(label = Count),
+            position = position_dodge(width = 0.75), vjust = -0.45,
+            size = 3.4) +
+  scale_fill_manual(values = class_colors) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.14))) +
+  labs(
+    title = "Class representation across validation folds",
+    subtitle = "Training partition only",
+    x = "Validation fold",
+    y = "Number of posts",
+    fill = NULL
+  )
+```
+
+
+## Holdout reference and leakage controls
+
+The all-Non-negative reference for the test set is determined from the fixed partition. It provides a transparent context for the later evaluation, but is not used to select a model or threshold.
+
+```{r holdout-baseline}
+test_negative <- sum(tweets$Negative[test_idx] == "Negative")
+test_non_negative <- length(test_idx) - test_negative
+
+holdout_reference <- data.frame(
+  Metric = c("Negative prevalence", "Always-Non-negative accuracy",
+             "Negative recall", "Balanced accuracy"),
+  Value = c(pct(test_negative / length(test_idx)),
+            pct(test_non_negative / length(test_idx)),
+            "0.00%", "50.00%")
+)
+show_table(holdout_reference, "Reference values for the fixed held-out partition.")
+```
+
+The majority-class reference on the test set has accuracy `r pct(test_non_negative / length(test_idx))`, but its negative recall is zero. A useful classification model must be assessed against the intended detection and review workload objectives rather than against this accuracy figure in isolation.
+
+The following controls apply throughout later stages:
+
+- Use the saved `tweet_id`, `text_group`, `partition`, and `cv_fold` assignments consistently.
+- Construct data-dependent vocabularies, frequency filters, IDF weights, and any learned transformations using only the analysis portion of each training fold. Apply them unchanged to its validation portion.
+- Select the representation, model, hyperparameters, and operating threshold using training-only cross-validation or out-of-fold predictions.
+- After these steps are performed, refit the selected workflow using the full training partition and evaluate it on the test partition. 
+- Exclude `Avg`, the target itself, row identifiers, group identifiers, partition/fold labels, and metadata from the model's predictors. 
+
+# Analytical outputs
+
+## Audited dataset and split manifest
+
+The audited dataset retains the original text and score alongside the binary outcome, descriptive text-length measurements, group identifier, partition, and cross-validation fold. The manifest contains only the information necessary to recover the assigned rows. Both are saved as RDS objects to preserve data types and factor levels in future R sessions. CSV versions of both the audited dataset and the manifest are also saved for easy inspection and use outside R.
+
+```{r export-outputs}
+audited_tweets <- tweets[c(
+  "tweet_id", "Tweet", "Avg", "Negative", "word_count",
+  "character_count", "text_group", "partition", "cv_fold"
+)]
+
+split_manifest <- audited_tweets[c(
+  "tweet_id", "text_group", "partition", "cv_fold"
+)]
+
+write.csv(audited_tweets, file.path(data_dir, "audited_tweets.csv"),
+          row.names = FALSE, na = "", fileEncoding = "UTF-8")
+write.csv(split_manifest, file.path(data_dir, "split_manifest.csv"),
+          row.names = FALSE, na = "")
+write.csv(quality_checks, file.path(table_dir, "01_quality_checks.csv"),
+          row.names = FALSE)
+write.csv(score_summary, file.path(table_dir, "01_score_summary.csv"),
+          row.names = FALSE)
+write.csv(score_counts, file.path(table_dir, "01_score_distribution.csv"),
+          row.names = FALSE)
+write.csv(class_summary, file.path(table_dir, "01_class_distribution.csv"),
+          row.names = FALSE)
+write.csv(label_sensitivity, file.path(table_dir, "01_label_sensitivity.csv"),
+          row.names = FALSE)
+write.csv(duplicate_audit, file.path(table_dir, "01_duplicate_audit.csv"),
+          row.names = FALSE)
+write.csv(partition_summary, file.path(table_dir, "01_partition_summary.csv"),
+          row.names = FALSE)
+write.csv(fold_summary, file.path(table_dir, "01_cv_fold_summary.csv"),
+          row.names = FALSE)
+
+# Confirm that persisted data and assignments can be read back correctly.
+stopifnot(
+  identical(unname(tools::md5sum(input_path)), input_md5),
+  identical(audited_tweets$tweet_id, seq_len(n_observations)),
+  identical(audited_tweets$Tweet, tweets$Tweet),
+  identical(audited_tweets$Avg, tweets$Avg)
+)
+```
+
+| Output | Purpose |
+|---|---|
+| `outputs/data/audited_tweets.csv` | Complete audited analytical data in CSV format, including original text, sentiment scores, outcomes, and partition assignments. |
+| `outputs/data/split_manifest.csv` | Human-readable split and fold assignments. |
+| `outputs/tables/01_*.csv` | Exported data quality, score, class, duplicate, partition, and fold summaries. |
+
+# Summary and next steps
+
+The data audit establishes a consistent foundation for the sentiment classification project.
+
+- The data contain `r format(n_observations, big.mark = ",")` annotated Twitter posts, with no missing text or sentiment scores.
+- The primary outcome identifies `r class_counts[1]` negative posts and `r class_counts[2]` comparison posts. The original annotation scores remain available for descriptive analysis.
+- The minority-class prevalence of `r pct(negative_prevalence)` demonstrates why an accuracy-centered analysis would be insufficient.
+- Repeated text is retained, grouped conservatively, and prevented from crossing training/test and cross-validation boundaries.
+- The holdout and five-fold assignments are fixed and saved with explicit reproducibility settings.
+- Data quality and grouped partitioning checks are completed before model development.
+
+The next stage, **02 — Exploratory Data Analysis**, will investigate the distribution of text lengths, common words, class-specific vocabulary, and representative language patterns. Model-informing lexical analysis will be restricted to the training partition, preserving the test set for final evaluation.
+
+# References
+
+Massachusetts Institute of Technology OpenCourseWare. (2017). *15.071 The Analytics Edge: Turning Tweets Into Knowledge—An Introduction to Text Analytics*. Spring 2017. Course materials, including the Apple sentiment-mining case and annotation protocol (`Unit5_Twitter.pdf`). [MIT OpenCourseWare](https://ocw.mit.edu/).
+
+Data source: `tweets.csv`, the annotated Apple-related Twitter dataset accompanying the case materials. The exact input file used in this analysis is identified by its checksum in Section 2.

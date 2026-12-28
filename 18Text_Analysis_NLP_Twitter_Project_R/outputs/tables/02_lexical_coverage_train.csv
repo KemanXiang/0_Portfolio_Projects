@@ -1,0 +1,4 @@
+"Scope","Posts","Unigram_tokens","Unique_unigrams","Posts_without_unigrams","Unigram_coverage","Bigram_tokens","Unique_bigrams","Posts_without_bigrams","Bigram_coverage"
+"All training",826,6150,2562,20,0.975786924939467,2737,2357,122,0.852300242130751
+"Negative",127,966,562,0,1,381,355,22,0.826771653543307
+"Non-negative",699,5184,2328,20,0.971387696709585,2356,2030,100,0.856938483547926

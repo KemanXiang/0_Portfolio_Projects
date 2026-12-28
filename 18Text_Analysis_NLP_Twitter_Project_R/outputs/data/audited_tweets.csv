@@ -1,0 +1,1182 @@
+"tweet_id","Tweet","Avg","Negative","word_count","character_count","text_group","partition","cv_fold"
+1,"I have to say, Apple has by far the best customer care service I have ever received! @Apple @AppStore",2,"Non-negative",19,101,"G0001","Train",5
+2,"iOS 7 is so fricking smooth & beautiful!! #ThanxApple @Apple",2,"Non-negative",9,60,"G0002","Train",4
+3,"LOVE U @APPLE",1.8,"Non-negative",3,13,"G0003","Train",3
+4,"Thank you @apple, loving my new iPhone 5S!!!!!  #apple #iphone5S pic.twitter.com/XmHJCU4pcb",1.8,"Non-negative",14,91,"G0004","Train",3
+5,".@apple has the best customer service. In and out with a new phone in under 10min!",1.8,"Non-negative",16,82,"G0005","Test",
+6,"@apple ear pods are AMAZING! Best sound from in-ear headphones I've ever had!",1.8,"Non-negative",14,77,"G0006","Train",1
+7,"Omg the iPhone 5S is so cool it can read your finger print to unlock your iPhone 5S and to make purchases without a passcode #Apple @Apple",1.8,"Non-negative",27,138,"G0007","Train",4
+8,"the iPhone 5c is so beautiful <3 @Apple",1.6,"Non-negative",8,39,"G0008","Train",2
+9,"#AttributeOwnership is exactly why @apple will always be #one! #apple #marketing #marketer #business #innovation #fb",1.6,"Non-negative",15,116,"G0009","Train",3
+10,"Just checked out the specs on the new iOS 7...wow is all I have to say! I can't wait to get the new update ?? Bravo @Apple",1.6,"Non-negative",27,122,"G0010","Train",4
+11,"I love the new iOS so much!!!!! Thnx @apple @phillydvibing",1.6,"Non-negative",10,58,"G0011","Train",1
+12,"Can't wait to get my #Iphone5S!!! @apple",1.6,"Non-negative",7,40,"G0012","Train",5
+13,"@V2vista Fingerprint scanner: The killer feature of iPhone 5S. This is so bloody brilliant. @apple @timesnow http://toi.in/W0o-3Z",1.6,"Non-negative",21,129,"G0013","Test",
+14,"Interesting  how so  many people seem to be almost willing the demise of @Apple. What's going on? Still by far my favorite #brand. Fantastic",1.6,"Non-negative",24,140,"G0014","Test",
+15,"I LOVE @BNBuzz @NOOKstudy @nookBN and @apple made my life so much easier this morning !",1.6,"Non-negative",15,87,"G0015","Train",5
+16,"Just watched the keynote of @apple latest iPhones. I just love the #iPhone5S and #iphone5c ??? I guess, i have a christmas gift already????",1.6,"Non-negative",23,139,"G0016","Train",4
+17,"My iPhone wasn't calling correctly so I went to an @apple store (first time) told them and they gave me a brand new phone. #wow",1.4,"Non-negative",25,127,"G0017","Train",5
+18,"Great job @apple on providing best users experience #thinkauto",1.4,"Non-negative",9,62,"G0018","Train",4
+19,"Swapped my #galaxys2 for an #iPhone4S. After one day I'd say I'm an @apple convert!",1.4,"Non-negative",15,83,"G0019","Train",5
+20,"Can't wait for my #orange phone upgrade in November :-) #apple iPhone 5s here I come ;-) @OrangeHelpers @apple",1.4,"Non-negative",17,110,"G0020","Test",
+21,"#colored #iphone! The new 5C iphone comes in colors. I love this!! Can't wait till i can get one! #apple @apple #iphone5c",1.4,"Non-negative",22,121,"G0021","Train",1
+22,"Whether you're an @apple fan or not, this iPhone 5C video is worth watching, for lots of reasons http://bit.ly/18YbjLQ  #lovegreatdesign",1.4,"Non-negative",23,136,"G0022","Train",4
+23,"@apple Impressive features on the Iphone 5s - fingerprint recognition, now thats impressive!!! :)",1.4,"Non-negative",12,97,"G0023","Test",
+24,"@KuqoGroup @jimmykimmel @BlackBerry @Apple that is unbelievably awesome!!!!! #clickitandlickit",1.4,"Non-negative",9,94,"G0024","Train",1
+25,"EarPods are amazing, thanks @Apple",1.4,"Non-negative",5,34,"G0025","Train",2
+26,"In luv with the iPhone 5s luv the champagne colour and the fingerprint reader @apple",1.2,"Non-negative",15,84,"G0026","Test",
+27,"Used @Apple TV and @explainevrythng to demonstrate student understanding of factors!  Awesome!",1.2,"Non-negative",12,94,"G0027","Train",4
+28,"@brody_knibbs haha mint arent they! top company @apple",1.2,"Non-negative",8,54,"G0028","Train",3
+29,"I'm back yaw, Thanks to @Apple !!!!!",1.2,"Non-negative",6,36,"G0029","Train",1
+30,"Found a new way to work today courtesy of my iPhone. Way to go, @Apple maps! Is that the first time anyone's said that?",1.2,"Non-negative",24,119,"G0030","Train",5
+31,"Dear @Apple, love the new default alarm ringtone. #goodmorning",1.2,"Non-negative",9,62,"G0031","Train",2
+32,"@apple I never noticed how good the iPhone 5 camera was #pug pic.twitter.com/0Z6ZD8FyMK",1.2,"Non-negative",16,87,"G0032","Train",1
+33,"Just found out that @apple added the #watchESPN app to AppleTV. I may never leave the house again! #SEC",1.2,"Non-negative",19,103,"G0033","Train",4
+34,"@Apple products are the best. pic.twitter.com/X5Zy21XFI3",1.2,"Non-negative",9,56,"G0034","Test",
+35,"@apple drawing on a mac is soooo cool! pic.twitter.com/w9ckPCEy0r",1.2,"Non-negative",12,65,"G0035","Train",1
+36,"I was thinking about getting an android phone. But once I saw the #iphone5s apple had pulled me back in! @iphone5s @apple",1.2,"Non-negative",22,121,"G0036","Train",1
+37,"@jasonreiner after extensive research this new & innovative product was created by @apple #trendsetters",1,"Non-negative",13,103,"G0037","Train",2
+38,"I just dropped my phone down two flights of wooden stairs, no damage. Thanks @apple !",1,"Non-negative",15,85,"G0038","Train",1
+39,"thanks for your help @apple",1,"Non-negative",5,27,"G0039","Test",
+40,"@TraceyLiddle @Apple So ... I went to the Apple store...an hour away, and they were brilliant! Thanks! New, functioning, Ipad!  D!",1,"Non-negative",21,130,"G0040","Test",
+41,"I love how @apple makes it easy to transfer between Macs while I continue to work! pic.twitter.com/lga2KaXa4b",1,"Non-negative",20,109,"G0041","Test",
+42,"The only time @nokia_uk & @apple should be mentioned in the same sentence on my TL is when Nokia is thanking apple>>",1,"Non-negative",21,116,"G0042","Train",3
+43,"Hopefully I will get the new @Apple iPhone 5C for Christmas #iPhone5C",1,"Non-negative",12,69,"G0043","Train",2
+44,"@mfayax @Apple Thank you for the Apple.",1,"Non-negative",7,39,"G0044","Train",1
+45,"The most stunning pictures/videos from the world of @apple on our #instagram profile http://instagram.com/appsolution  pic.twitter.com/QqDZQe8s4F",1,"Non-negative",22,145,"G0045","Train",3
+46,"Suddenly my faith in @apple has been restored. Can't wait for the iPhone 5c now! http://ow.ly/22FbS4",1,"Non-negative",19,100,"G0046","Train",5
+47,"Totally missed that @Apple are giving away iPhoto, iMovie +iWork free of charge to all new iPad owners. Awesome move!",1,"Non-negative",20,117,"G0047","Train",5
+48,"The new @apple 's #iPhone5S seems pretty cool #FingerprintsRecognitom  !!!! #iPhone #Apple",1,"Non-negative",11,90,"G0048","Train",1
+49,"Wow @Apple huge thanks for the 24 hour review cycle! #Concepts 2.0 live with Stacks, Snap-To, improved Shapes, +more! pic.twitter.com/4vkIVK0S0Y",1,"Non-negative",25,144,"G0049","Train",5
+50,"wow, just by the amount of MacBooks in this starbucks i would say @apple is doing very well",1,"Non-negative",18,91,"G0050","Train",4
+51,"@iBrooklynB @Apple 5s gold!!",1,"Non-negative",4,28,"G0051","Test",
+52,"@Windows @apple ipad ftw",1,"Non-negative",4,24,"G0052","Test",
+53,"When you open Passbook, the screen gets brighter - automatically. It makes scanning the code flawless. That's why I'll stick to @Apple.",1,"Non-negative",21,135,"G0053","Train",2
+54,"@Apple #iOS7..Everybody get ready to experience a operating system that kills any jail break. Absolutely Incredible! @appletweets @applenws",1,"Non-negative",19,139,"G0054","Test",
+55,"@apple has done it again...the #5s is gonna be freaking sick",1,"Non-negative",12,60,"G0055","Test",
+56,"@Lafond66 @mallow610 @Apple recent apple convert who may my continue to be so by my next upgrade...brand is nothing. Usability is key",1,"Non-negative",23,133,"G0056","Train",5
+57,"reason #2001 why when @apple comes out with the new macbook pro I'm getting a that instead of pc.. #hatewindows #upgrade #stupidmicrosoft",1,"Non-negative",22,137,"G0057","Test",
+58,"iOS 7 finally introduces ringtones and alarms that don't suck. Was that so hard, @apple? Thank you :)",1,"Non-negative",17,101,"G0058","Train",4
+59,".@apple is straight legit! Sent my phone in Wednesday to get repaired. Got a new replacement phone back Friday Morning. I'm back!",1,"Non-negative",22,129,"G0059","Train",3
+60,"My phone is now complete with #iRadio @apple Thank You pic.twitter.com/gQg5XusYF7",1,"Non-negative",14,81,"G0060","Train",2
+61,"All hyperbole aside, this article as well as @apple are simply amazing aren't they? via @FastCoDesign http://ow.ly/ovSzN",1,"Non-negative",20,120,"G0061","Train",3
+62,"Okay phone companies. Stop palling around. @apple can at least let me creep. Why can't anyone else? Get it together!",0.8,"Non-negative",20,116,"G0062","Train",1
+63,"RT @Jill_Martin77: ""Music to my ears @Apple #iPhone 5c is 'beautifully, unapologetically plastic'"" See more here: http://bit.ly/17pDIv1",0.8,"Non-negative",20,135,"G0063","Train",2
+64,"@iBrooklynB @Apple I loved iphonec better. Cuz name is awesome haha x",0.8,"Non-negative",12,69,"G0064","Test",
+65,"I #Fell Like #Working For @Apple When I'm Older, I Love Technology A lot, So I Wanna Make My Own Products or Help Design Them or Make Them.",0.8,"Non-negative",28,139,"G0065","Train",5
+66,"Drumroll please! Joining @Apple & @Samsung w big #news & new content this wk is: US! The LRWBlog Redesign!http://ow.ly/oNaZD  #happydance",0.8,"Non-negative",22,137,"G0066","Train",2
+67,"Would love to #blog about the the new #iPhone5s if @Apple wants to send me one!!",0.8,"Non-negative",16,80,"G0067","Test",
+68,"After 7 years I finally had to get a new MacBook Pro battery!  Go @apple! pic.twitter.com/XwqJEdhsvT",0.8,"Non-negative",19,100,"G0068","Train",4
+69,"Which iPhone would you guys choose? iPhone 5s in white/silver or iPhone 5c in Green? :) @apple",0.8,"Non-negative",17,94,"G0069","Test",
+70,"Does @Apple have a registry for gifts? Because I'm thinking about fake getting #married or #birthday registering for some things.",0.8,"Non-negative",20,129,"G0070","Train",5
+71,"Thanks @apple for the #itunesFestival  http://twitpic.com/dd6xjw",0.8,"Non-negative",9,64,"G0071","Train",2
+72,"our good help ! thanks @apple pic.twitter.com/lbU9dIufRF",0.8,"Non-negative",9,56,"G0072","Test",
+73,"I know this is going sound simple but with #ios7 without entering the password you have a flashlight #genius #simple @apple #wow",0.8,"Non-negative",22,128,"G0073","Train",4
+74,"@Apple leaps ahead again with Mobile Identity Management! Are you still stuck on MDM? anyone? MIM is the future!",0.8,"Non-negative",19,112,"G0074","Test",
+75,"@Microsoft and @Windows I am so done with you. Every laptop!!! #6monthlifespan ... @Apple come at me!",0.8,"Non-negative",16,101,"G0075","Train",3
+76,"@Apple: You will be in my hands in just 8 days.  #iPhone5S #iPhone #IOS #Apple   #September20th pic.twitter.com/xWR5hVnjYC",0.8,"Non-negative",20,122,"G0076","Train",3
+77,"@tvmattscott I am a big believer in the @apple store",0.8,"Non-negative",10,52,"G0077","Train",3
+78,"I'm so glad that @apple is skipping the megapixel war for better light sensitivity. Now it'll outdo some entry level SLRs!",0.8,"Non-negative",21,122,"G0078","Train",1
+79,"@FireandIce5935 @johan_barnard @Android @Apple ha! You can't tempt me tho! The apple force is too strong ;)",0.8,"Non-negative",16,107,"G0079","Train",1
+80,"RT @Apple says the CoreMotion system on the iPhone 5S will empower a new generation of health and fitness apps",0.8,"Non-negative",20,110,"G0080","Train",4
+81,"1 actually good thing from the @Apple announcement is the free apps on new iPhones (Pages, Numbers, Keynote, iPhoto, iMovie) via...",0.8,"Non-negative",21,131,"G0081","Train",3
+82,"Good news: @apple replaced my phone! Bad news: I lost my @bubblemania spot...went from 180 down to 1 :( @lxforever @laurenjessa",0.8,"Non-negative",21,127,"G0082","Train",5
+83,"1 actually good thing from the @Apple announcement is the free apps on new iPhones (Pages, Numbers, Keynote, iPhoto, iMovie)",0.8,"Non-negative",20,124,"G0083","Test",
+84,".@Sephora = @Apple of #beauty industry.Incredible brand, online &in-store experience+addit'n of FREE classes! #retail pic.twitter.com/JaGQQKJmr3",0.8,"Non-negative",20,144,"G0084","Test",
+85,"Stick to @Apple..reason, None of the smart phone manufacturers are rolling out their new software upgrade to older generations.",0.8,"Non-negative",20,127,"G0085","Test",
+86,"U say dat iphone 5s dint bring anythng new??? We'll see wen it wil sell like hot cakes #iphone @apple",0.8,"Non-negative",20,101,"G0086","Train",4
+87,"Inviting all Musicians to check out this Innovative Music App @ScaleBoxApp @Apple @iTunesMusic #Apple #iPhone #iTunes http://forbit.ly/scaleboxapp",0.8,"Non-negative",20,146,"G0087","Train",3
+88,"Loving the vintage @apple pen in home office today as I wait for #iPhone5S! pic.twitter.com/u1ifCDdHEI",0.8,"Non-negative",18,102,"G0088","Train",1
+89,"Didn't buy something this time @applestoreamsterdam, yet got great service and a new #appletv on the spot tks @Apple love #geniusbar",0.8,"Non-negative",21,132,"G0089","Test",
+90,"I can see a new and improved bPhone from @Beyonce and @Apple",0.8,"Non-negative",12,60,"G0090","Test",
+91,"Just Got A Brand New iPhone 5 @apple :D pic.twitter.com/SJ86URqVm8",0.8,"Non-negative",13,66,"G0091","Test",
+92,"Whelp...I'm due for a phone upgrade...the @apple 5S is my choice...not sure about color though...gold? ehhh....",0.8,"Non-negative",20,111,"G0092","Train",4
+93,"Excited about @Apple introducing #TouchID and biometric security. Hoping an API will soon be released for devs to take advantage.",0.8,"Non-negative",20,129,"G0093","Train",5
+94,"@apple repaired my dead SSD and upgraded me to Mountain Lion. Thank you. That saved us some time today.",0.8,"Non-negative",19,103,"G0094","Train",3
+95,"FOLLOW @APPLE NOW",0.6,"Non-negative",3,17,"G0095","Train",3
+96,"Currently waiting for @Apple to review the app so hopefully it will be out ASAP. Thanks for the support. #excited #courtsideassistappforiOS",0.6,"Non-negative",21,139,"G0096","Train",4
+97,"@simonmoeller That is kick-butt! Next level: Subway Surfers coming pre-installed on your iPhone (@Apple not a bad idea actually)",0.6,"Non-negative",21,128,"G0097","Train",2
+98,"#Iphone 5s #builds on that #achievement with #Touch ID, a #?ngerprint identity #sensor! http://ow.ly/oO0u0   @Apple",0.6,"Non-negative",18,115,"G0098","Train",1
+99,"@filsfan @Apple @TheMIXXRadio @The_Hott_Spot @TheMixxHangout Rockstar! Love you!",0.6,"Non-negative",8,80,"G0099","Train",4
+100,"@astrologyzone My commitment got pushed back a week so I'll get to see you next week @apple looking forward to it!",0.6,"Non-negative",21,114,"G0100","Train",2
+101,"Love the @apple and @burberry marketing partnership; Burberry shoots runway show teaser w/ iPhone 5S >> http://on.mash.to/1bbFSCA  via @mashable",0.6,"Non-negative",22,144,"G0101","Train",5
+102,"So glad @apple now offers the iPhone in multiple colors because god forbid they actually spend resources improving the network capability.",0.6,"Non-negative",21,138,"G0102","Train",3
+103,"@lxforever @laurenjessa the sleep button slowly died. Lovely @apple service, happy customer...not sure on @bubblemania data ret. policy tho",0.6,"Non-negative",20,139,"G0103","Train",5
+104,"RT @TheDiMassa A3) yes. @Samsung and @Apple are volleying w quicker & quicker devices. Helping to raise all of mobile's speed/UX #mobilebiz",0.6,"Non-negative",22,139,"G0104","Test",
+105,"@Apple iPhone in Gold :o",0.6,"Non-negative",5,24,"G0105","Train",3
+106,"Excellent Musician App @ScaleBoxApp @Apple @iTunesMusic #Apple #iPhone #Piano #ABRSM #Music #OnlyClassical #Violin  http://forbit.ly/scaleboxapp",0.6,"Non-negative",17,144,"G0106","Train",5
+107,"Guess who has Champagne color as well #iphone5s #iphone5c #tools #homeimprovement #homeowners #home @Apple undefined",0.6,"Non-negative",15,116,"G0107","Train",1
+108,"Don't think #apple is innovating? Think @apple is behind? You couldn't be more wrong pic.twitter.com/s3RzJZyssJ",0.6,"Non-negative",18,111,"G0108","Train",4
+109,"Update: New article - I talk about @Apple becoming a dominating force with the new A7 chip and iOS 7 ~ http://smgtechmedia.com/Pages/apple.htm",0.6,"Non-negative",25,142,"G0109","Train",5
+110,"@Stratix is very excited to be hosting @Apple's Oct App Development briefing. Learn more navneet.saini@stratixcorp.com",0.6,"Non-negative",18,118,"G0110","Test",
+111,"I want to have this right now! Best mobile concept idea ever.. Check it out! #phoneblocks.com #mobilerevolution #loveit @apple @samsung",0.6,"Non-negative",21,135,"G0111","Train",1
+112,"@apple may have just recaptured this fanboy's heart. Ha. With a little flash! #greeniphone #yesplease",0.6,"Non-negative",15,101,"G0112","Train",1
+113,"Love working @apple watching people with the tech problems. #entertainment",0.6,"Non-negative",10,74,"G0113","Test",
+114,"#Tech goes glam as @Apple and @Samsung partner with high fashion to promote their devices. http://bit.ly/160eL6m  #smartwatch #luxury",0.6,"Non-negative",21,133,"G0114","Train",2
+115,"dear @apple the very excellent #2000ad have submitted an update. please approve so I can read me some #slaine and #dredd",0.6,"Non-negative",21,120,"G0115","Train",2
+116,"darn you @apple for introducing a new #iphone anodized finish color. that i didn't know about 2 secs ago & now #want.",0.6,"Non-negative",21,117,"G0116","Test",
+117,"@airwaysmagazine @Apple @BoeingAirplanes Fascinating!",0.6,"Non-negative",4,53,"G0117","Test",
+118,"@apple please released ios7 tonight i am in desperate need",0.6,"Non-negative",10,58,"G0118","Test",
+119,"The gents at the @Apple Store are basically the hottest nerds going.",0.6,"Non-negative",12,68,"G0119","Train",1
+120,"@iBrooklynB @Apple I would get 5c green I think it would be better xx",0.6,"Non-negative",14,69,"G0120","Train",3
+121,"@microsoft is just Jealous because @apple is basically putting them out of business. I give Microsoft 5 years at most!",0.6,"Non-negative",20,118,"G0121","Test",
+122,"Is @Apple store to preorder the new iphone. Then when it comes in I sell for 3x more. Thanks #Apple",0.6,"Non-negative",20,99,"G0122","Train",1
+123,"GIVE ME THIS .@apple pic.twitter.com/HlVXNtISUG",0.6,"Non-negative",8,47,"G0123","Train",2
+124,"Last week with Samsung next weekend it's all about the iPhone #iphone5 @apple",0.6,"Non-negative",13,77,"G0124","Train",5
+125,"touch screen macbook waiting on it. @apple make it happen",0.6,"Non-negative",10,57,"G0125","Test",
+126,"Look at the new features of the  #iphone #iOs 7  #iphone5 @mashable[VIDEO] http://buff.ly/17sWtOc  @apple",0.6,"Non-negative",18,105,"G0126","Train",3
+127,"I want a black + gold iPhone. @apple make it happen",0.6,"Non-negative",10,51,"G0127","Test",
+128,"#Android v. #iPhone: @Google has the #mobile lead, @Apple still reigns in #commerce. http://ow.ly/oQCGb  #tech #business",0.6,"Non-negative",19,120,"G0128","Train",4
+129,"nowadays it is embarassing having a blackberry! stick with @apple iPhones",0.6,"Non-negative",11,73,"G0129","Test",
+130,"People think @apple aren't innovating...Hello have you read about the new #M7 chipset or looked over how the #fingerprint was engineered??",0.6,"Non-negative",22,138,"G0130","Train",1
+131,"Love this Muhammad Ali ad from @apple #thegreatest #thinkdifferent pic.twitter.com/uhYPsr33VW",0.6,"Non-negative",13,93,"G0131","Train",4
+132,"My dreams have been infiltrated by the iPhone 5s gold... @apple what have you done to me?",0.6,"Non-negative",17,89,"G0132","Train",3
+133,"@apple launched the TouchID at the right time.",0.6,"Non-negative",8,46,"G0133","Train",4
+134,"FOLLOW @APPLE NOW",0.6,"Non-negative",3,17,"G0095","Train",3
+135,"Hey @Apple. Please make the iPhones,etc sound like JARVIS someday--via updates. That would be freaking awesome!!",0.6,"Non-negative",18,112,"G0134","Test",
+136,"Waiting for @apple to release the new iPad so homegirl can get one... #cmon #ihavethefirstone #giddyup",0.6,"Non-negative",16,102,"G0135","Test",
+137,"THIS IS WHAT I WANT @APPLE @GOD @JESUS pic.twitter.com/SJVVjKA3Sd",0.6,"Non-negative",12,65,"G0136","Train",2
+138,"Dear @dstv and @apple. Well done! I was a bit sad that I missed the 1st ep of Suits but... ? pic.twitter.com/xshI3GQlku",0.6,"Non-negative",24,119,"G0137","Test",
+139,"@Apple launches in-store #iPhone recycling program http://ow.ly/oR69m  via @eldaily",0.4,"Non-negative",13,83,"G0138","Train",3
+140,"@BlakeGrahamPGA @BestBuy I'm starting to do that, I've always gone to the @apple store for any of there toys!",0.4,"Non-negative",19,109,"G0139","Train",1
+141,"Very True. @Apple iPhone: Designed in #California But Manufactured Fast All Around the World (Infographic) | http://ow.ly/oONxW",0.4,"Non-negative",19,127,"G0140","Train",5
+142,"I liked the original 3g IPhone @apple",0.4,"Non-negative",7,37,"G0141","Test",
+143,"Check out some new things to look forward to with @Apple announcing #iPhone 5C and 5S and confirming #iOS7 http://ow.ly/oR9J3",0.4,"Non-negative",23,125,"G0142","Train",5
+144,"How @Apple Is Improving Mobile App Security http://fw.to/Qo0DqXT  #Mobile #App",0.4,"Non-negative",13,78,"G0143","Test",
+145,"@mrjamesnoble One can only try to read the signs and connect the dots. @Apple is however the one company I believe can do such a thing ??",0.4,"Non-negative",26,137,"G0144","Train",5
+146,"Everyone come out & support us @7pm @Apple ?????",0.4,"Non-negative",7,48,"G0145","Train",5
+147,"@mac @apple creative! #5C @iMore pic.twitter.com/QBI2za6XUv",0.4,"Non-negative",9,59,"G0146","Train",2
+148,"I missed big picture of yesterday @Apple announcement - is the #iPad. With free #iWork and 64bit Apple just cemented no1 position on tablets",0.4,"Non-negative",23,140,"G0147","Train",3
+149,"This phone could be the next huge thing...Look out @Apple http://ow.ly/oOcPF   #phoneblocks",0.4,"Non-negative",16,91,"G0148","Train",1
+150,"The worldwide #mobile phone market is forecast to grow 7.3% year over year in 2013 with @Apple iOS the number two operating system, via @IDC",0.4,"Non-negative",26,140,"G0149","Train",1
+151,"#geekchic RT @peterloudis: Genius Idea.  Who is going to get on this? @microsoft @motorola @apple @google http://bit.ly/16lfd2s  #smartphone",0.4,"Non-negative",21,140,"G0150","Train",4
+152,"@pr1nc355haybug no way. It's perfect in every way. @apple steps up their game every single update.",0.4,"Non-negative",16,98,"G0151","Test",
+153,"Off to @apple.  It's #teamiphone time once again!!!!",0.4,"Non-negative",8,52,"G0152","Test",
+154,"Will @Apple Cheaper #iPhone succeed? http://ht.ly/oOf4V",0.4,"Non-negative",9,55,"G0153","Test",
+155,"Can I have one of those colourful cases for my iPhone 5 @apple",0.4,"Non-negative",13,62,"G0154","Train",1
+156,"Well, @Nokia's surprise tomorrow couldn't possibly be a gold case because, surely, @Apple holds a patent on that colour now. #WinPhan",0.4,"Non-negative",21,133,"G0155","Test",
+157,"@Jon4Lakers @TechnoBuffalo this is so annoying @apple do something cool and are the first ones to do it then of coarse Samsung has to copy:p",0.4,"Non-negative",26,140,"G0156","Train",5
+158,"One more LED is simply more light - one more LED with a different color that solves an old problem is an #innovation @Apple",0.4,"Non-negative",23,123,"G0157","Train",2
+159,"@ETCanada @justinbieber also nice ad/promo for #iphone @apple   http://instagram.com/p/eOODXzgvpq/",0.4,"Non-negative",14,98,"G0158","Test",
+160,"Impressive talk w/ Steve at @Clusocluso's office about @Apple's latest announcements http://instagram.com/p/eKA4GsJKil/",0.4,"Non-negative",16,119,"G0159","Test",
+161,"Match made in heaven @Burberry  and @apple #Digitallyperfect #fashion meets #Tech For Their Next Trick.... pic.twitter.com/G16DMiMDT9",0.4,"Non-negative",19,133,"G0160","Test",
+162,"Why @Apple is setting the right price with the #iPhone5C, to eliminate grey market inefficiencies. $AAPL - http://wp.me/pEkSv-7F",0.4,"Non-negative",21,128,"G0161","Train",4
+163,"I want iOS 7 already! @apple ??",0.4,"Non-negative",6,31,"G0162","Train",4
+164,"@Apple will twerk for a macbook",0.4,"Non-negative",6,31,"G0163","Test",
+165,"@Apple 's Key To #Innovation: Iterations, Not Just Breakthroughs http://buff.ly/1dZBmbp",0.4,"Non-negative",13,87,"G0164","Test",
+166,"@JMLColley @Apple thanks for taking it in the right spirit !!!! ??",0.4,"Non-negative",10,66,"G0165","Test",
+167,"I wish! RT @TheEspinAlien GIVE ME THIS .@apple pic.twitter.com/yArBR8M7fB",0.4,"Non-negative",12,73,"G0166","Test",
+168,"@apple @twitter @ibm Happy Programmers' Day folks!",0.4,"Non-negative",7,50,"G0167","Train",4
+169,"@iBrooklynB @Apple iPhone 5s in gold. You still playing for qpr",0.4,"Non-negative",11,63,"G0168","Train",2
+170,"Bueno Asi Como Cuando Apple Saca Iphones Mas Baratos .... Bueno Asi !! @apple #Iphone5c pic.twitter.com/LoT9CY2ULV",0.4,"Non-negative",17,114,"G0169","Train",1
+171,"FOLLOW @APPLE NOW",0.4,"Non-negative",3,17,"G0095","Train",3
+172,"@highlyHIGHtori @Apple summin like that... I just be chillin tho",0.4,"Non-negative",10,64,"G0170","Train",1
+173,"@apple #AppleFreak",0.4,"Non-negative",2,18,"G0171","Train",2
+174,"FOLLOW @APPLE NOW",0.4,"Non-negative",3,17,"G0095","Train",3
+175,"@apple i demand you give me an iphone",0.4,"Non-negative",8,37,"G0172","Train",1
+176,"@Naturally_M33H @Apple----wow all this morning",0.4,"Non-negative",6,46,"G0173","Train",2
+177,"@Apple has announced the iPhone 5S, iPhone 5C, iOS 7 release date! Thoughts? #iPhone",0.4,"Non-negative",14,84,"G0174","Train",2
+178,"@apple my dad won't buy me the iPhone 5s help",0.4,"Non-negative",10,45,"G0175","Train",5
+179,"@7evenStarz @Apple Dude the 64 bit processor will be faster on the native OS even without the ram. This is a stepping stone to 64 bit mobile",0.4,"Non-negative",27,140,"G0176","Train",4
+180,"Pretty sure if I could have any voice in the world it would be @apple's own #JonyIve",0.4,"Non-negative",17,84,"G0177","Test",
+181,"#iPhone5c #boutthatlife @Apple",0.4,"Non-negative",3,30,"G0178","Test",
+182,"@iahhc @mcmillen1 @OITHelpDesk @cmb1974 What is your favorite new @Apple #iPhone5C color? Mine is #Pink #ApplePicking @Sprint",0.4,"Non-negative",17,125,"G0179","Test",
+183,"A3) yes. @Samsung and @Apple are volleying with quicker and quicker devices. Helping to raise all of mobile's speed/UX #mobilebiz",0.4,"Non-negative",21,129,"G0180","Train",5
+184,"Ringrazio Gabriele e l'assistenza @apple GRANDI!",0.4,"Non-negative",6,48,"G0181","Train",4
+185,"@MissPhilly2013 @Apple should have waited for 5S. They come in cute colors now!",0.4,"Non-negative",13,79,"G0182","Train",2
+186,"#iOS7 is actually more exciting than the actual new hardware from @Apple so either way we are all getting new iPhones.",0.4,"Non-negative",21,118,"G0183","Train",1
+187,"@7evenStarz @Apple it is paving the way to 64 bit mobile future. The S model is the perfect time to make this transition.",0.4,"Non-negative",23,121,"G0184","Train",4
+188,"Crazy about @Apple iPhone 5s in #India. Use #eBayCheck @eBayIndia. R.I.P India Rupee, welcome #eBayCheck.",0.4,"Non-negative",17,105,"G0185","Test",
+189,"Top #business #apps for @Apple's iPhone, iPad. What are your favs? #mobile - http://ow.ly/oFQgC",0.2,"Non-negative",16,95,"G0186","Test",
+190,"What @Om Malik likes and doesn't like about the new @Apple iPhones http://buff.ly/1eGmopu",0.2,"Non-negative",16,89,"G0187","Train",2
+191,"#iBeacons may be #iOS 7's most interesting hidden feature @apple #iPhone http://fb.me/1kLk3lVN6",0.2,"Non-negative",15,95,"G0188","Train",5
+192,"congrats on the shiny new technologically advanced iPhones @apple BUT WHEN WILL YOU LET ME OPT OUT OF GROUP TEXTS YOU'RE KILLIN ME",0.2,"Non-negative",23,130,"G0189","Train",5
+193,"@keeeruh luckily the gems @apple are fixing it for freeee! ??",0.2,"Non-negative",10,61,"G0190","Train",1
+194,"@stephenclark @Apple Wasn't that absolutely darling!",0.2,"Non-negative",6,52,"G0191","Train",5
+195,"@iBrooklynB @Apple Green:)",0.2,"Non-negative",3,26,"G0192","Train",4
+196,"WOW that's so raven @apple http://t.imehop.com/14Pf3gc",0.2,"Non-negative",10,54,"G0193","Train",4
+197,"#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0.2,"Non-negative",9,80,"G0194","Train",1
+198,"@EllieDash haha #parentoftheyear @apple",0.2,"Non-negative",4,39,"G0195","Test",
+199,"Why does @windowsphone and @Android constantly try to compete with @apple it's levels to this, and y'all just not there.",0.2,"Non-negative",20,120,"G0196","Test",
+200,"I have the same @Apple iPhone consumer feeling launch as the market - great phone, too expensive!",0.2,"Non-negative",16,97,"G0197","Train",4
+201,"@momentsfade @Apple LMAO!  That is too darn funny!",0.2,"Non-negative",8,50,"G0198","Train",4
+202,"@DarrenSproat @nokia @Apple don't forget it's #innovation",0.2,"Non-negative",7,57,"G0199","Train",1
+203,"Dear @Apple: Vladimir Putin says he likes the new iPhone 5c but wishes it came in red+black #VladSays",0.2,"Non-negative",19,101,"G0200","Test",
+204,"I want iOS7 now please @apple",0.2,"Non-negative",6,29,"G0201","Train",3
+205,"@apple get on it",0.2,"Non-negative",4,16,"G0202","Train",3
+206,".@c7five asked Siri an important question. http://j.mp/19L1cLj  At least @Apple was honest.",0.2,"Non-negative",15,91,"G0203","Train",3
+207,"Topics: Highlights for @Apple's iPhone 5s, Putin's U.S. PR firm, @twitter's IPO and @Socialwally brings social media posts to HD screens.",0.2,"Non-negative",22,137,"G0204","Train",3
+208,"@IseeBlighty enjoy! ...  ""@johan_barnard: Hahaha some people just have too much time! @android vs @apple ... Again! pic.twitter.com/ym1A0Z6RzJ""",0.2,"Non-negative",19,143,"G0205","Test",
+209,"??????? @apple come back for new twit's",0.2,"Non-negative",6,39,"G0206","Train",2
+210,"Loved the metallic look. Not a big fan of #FingerPrintScanning. already have a pastic backed touchscreen smartphone. @Apple are u listening?",0.2,"Non-negative",21,140,"G0207","Train",4
+211,"@jonjonnyp @Apple Danny: yes. But anyone with a brian will. My Gazelle offer for 350 for my 5 is still good until the 22nd...",0.2,"Non-negative",24,125,"G0208","Train",5
+212,"Don't worry about your stock price @Apple, @Microsoft stock price shot up 7% just by firing 1 employee.",0.2,"Non-negative",18,103,"G0209","Test",
+213,"now available in the Google Play app store, the @CreativeFutur app. coming to @Apple soon #UWScreative pic.twitter.com/bGFBBQiu0V",0.2,"Non-negative",20,129,"G0210","Test",
+214,"A #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0.2,"Non-negative",10,82,"G0211","Test",
+215,"Apple authorized repair guy just told me to take my iPad someplace else since Apple ""Doesn't repair iPads."" Is that true @Apple?",0.2,"Non-negative",22,128,"G0212","Test",
+216,"@AccordingToNina @Apple @akemisue @ShastaAnne no case needed... I hope ;)",0.2,"Non-negative",9,73,"G0213","Train",5
+217,"Can @apple please come out with a black and gold iPhone!",0.2,"Non-negative",11,56,"G0214","Train",4
+218,"@natz0711 @mishi_za @SamsungSA @Apple the infrastructure is regulated and improved by government ,not them",0.2,"Non-negative",14,106,"G0215","Train",5
+219,"Dammit @Apple, take my money for a new  5S already #brokenhomebutton",0.2,"Non-negative",11,68,"G0216","Train",2
+220,"@Apple I want the new iPhone update already!!!! UGH #Dying #Need #hurryup!!!!!",0.2,"Non-negative",12,78,"G0217","Test",
+221,"@JohnathonV @Apple NEVER stop learning!!",0.2,"Non-negative",5,40,"G0218","Test",
+222,"Rivals turn to @Twitter as @Apple announces new #iPhones, http://ow.ly/oMrmN",0.2,"Non-negative",13,76,"G0219","Train",5
+223,"@iBrooklynB @Apple Iphone 5s white/silver",0.2,"Non-negative",6,41,"G0220","Train",2
+224,".@Apple made the first mass-market color digital camera. #TakenToOz Fun article from @Mashable http://on.mash.to/1bQ5Lp3",0.2,"Non-negative",19,120,"G0221","Train",5
+225,"@jenniebond1 @Apple excellent glad to hear you have fully functioning gadgets.",0.2,"Non-negative",11,78,"G0222","Test",
+226,"How can you people believe in a P/E ratio of greater than 22 for @twitter when @apple is around 10 #valuation #startups #IPO",0.2,"Non-negative",24,124,"G0223","Test",
+227,"Dear @apple please give me an iPhone 7 so that I can laugh at all the peasants with their 5's.",0.2,"Non-negative",20,94,"G0224","Test",
+228,"It's dumb to diss @apple #touchid until developers have a chance to develop on it. Same as when the orig iPhone came out b4 the AppStore",0.2,"Non-negative",26,136,"G0225","Test",
+229,"#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune #IPOD GENERATION",0.2,"Non-negative",11,97,"G0226","Train",4
+230,"#eltonjohn #itunesfestival @apple unreal to watch live via appletv straight to HD TV.",0.2,"Non-negative",13,85,"G0227","Train",3
+231,"Guess who has Champagne color as well #iphone5s #iphone5c #tools #homeimprovement #homeowners #home @Apple http://ow.ly/i/38y2B",0.2,"Non-negative",19,127,"G0228","Train",3
+232,"C #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0.2,"Non-negative",10,82,"G0229","Test",
+233,"Darnit lol ""@Don_1ZA: @mishi_za @natz0711 @SamsungSA perfect time to move to @Apple they don't seem to care about you""",0.2,"Non-negative",19,118,"G0230","Train",1
+234,"Progressive @Apple Fans, Prepare to Support the Koch Brothers! http://ow.ly/oPEAX  #p2 #1u #uniteblue #ctl #libcrib #ows",0.2,"Non-negative",19,120,"G0231","Train",1
+235,"@Apple - iOS device is in motion, then iMessage sender text bubbles are red. #simple",0.2,"Non-negative",14,84,"G0232","Train",5
+236,"Apple announces iPhone 5S, iPhone 5C, iOS 7 release date! Thoughts? undefined   @apple @ShopBreaMall",0.2,"Non-negative",14,100,"G0233","Train",4
+237,"@7evenStarz @Apple so Mikey tell us how you really feel ;-)",0.2,"Non-negative",10,59,"G0234","Train",5
+238,"Next @apple idea. NFC on iPods. ""Man you gotta hear this song. ""Taps ipods ""woe this song is great"" #boomheadshot",0.2,"Non-negative",20,113,"G0235","Test",
+239,"@applenews @apple What if you guys Create an #iShoes5S that would be something #iphone #mac #apple #applenews #appleevent",0.2,"Non-negative",18,121,"G0236","Test",
+240,"Thanks 4 this @sharpmagazine: Fingerprint recognition? iOS7? Everything You Need to Know About @Apple's New #iPhone: http://bit.ly/14MbzLm",0.2,"Non-negative",20,138,"G0237","Train",3
+241,"I'm interested to have a look at all new #Lumia by @Apple  cc: @nokia @potasiyam @thehoneymad @isfarahmad",0.2,"Non-negative",17,105,"G0238","Test",
+242,"dear @apple, please bring back the option of matte instead of glossy for MacBookPro screens. and bring back the 17"" while you're at it.",0.2,"Non-negative",24,135,"G0239","Train",5
+243,"@TehGreenMC @Ghostt_Gaming @Microsoft @google @Apple @anyone well apparently anyone lives in London",0.2,"Non-negative",12,99,"G0240","Train",3
+244,"@Apple #iPhone5S VS. Apple #iPhone5 Epic Battle! - @GeekHelpingHand http://buff.ly/187kJCd",0.2,"Non-negative",12,90,"G0241","Train",2
+245,"@apple Some police dept in Florida could use some #AppleCare assistance. #ZIMMERMAN",0.2,"Non-negative",12,83,"G0242","Train",1
+246,"@apple what's going on with you're store.. Gonna announce a new MacBook Pro?? Please #excited #wantapple #impatient",0.2,"Non-negative",17,115,"G0243","Test",
+247,"@apple - please send @BoydScot and iPhone rush delivery so I can snap chat him. Kthanks ??????",0.2,"Non-negative",15,94,"G0244","Test",
+248,"Aiming at high end with #iPhones is classic @Apple http://disq.us/8f4kw3",0.2,"Non-negative",13,72,"G0245","Train",3
+249,"@wayneshurts @Apple @appletweets Wayne that's awesome ????",0.2,"Non-negative",6,58,"G0246","Train",1
+250,"Why hasn't @Apple come out with a pie or a crisp yet? #piephone",0.2,"Non-negative",13,63,"G0247","Train",2
+251,"if you ask me, @apple should be the phone company, and connect you with whoever is providing the best coverage for wherever you are. DONE.",0.2,"Non-negative",25,138,"G0248","Train",1
+252,"@thepartycow @Motorola @twitter @Apple @adambain I believe #winthemoment is the correct term? ;)",0.2,"Non-negative",12,96,"G0249","Train",3
+253,"LOL. RT @GCYC: @brenberryblast If my phone can half echrofon half whatsapp I sure reply. This is good feedback @apple should look into this.",0.2,"Non-negative",24,140,"G0250","Test",
+254,"So many tech companies (@Apple, @Cisco, @SalesForce, and @Oracle) match employee donations - http://ow.ly/oBK5i",0.2,"Non-negative",16,111,"G0251","Train",4
+255,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO  @apple @itune}",0.2,"Non-negative",15,134,"G0252","Test",
+256,"A #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0.2,"Non-negative",10,82,"G0211","Test",
+257,"The only thing I'm asking from @Apple is a waterproof iPhone.",0.2,"Non-negative",11,61,"G0253","Train",4
+258,"Dear @Apple, in your next iOS update, please make the male Siri voice sound like JARVIS from #IronMan.    Sincerely,   Everyone.",0.2,"Non-negative",20,128,"G0254","Train",1
+259,"Hey @apple @TimCookAppleCEO, I don't mean no harm, but next update, can I get some brown ppl face emoticons pls? ?????????????????????? Thx",0.2,"Non-negative",21,139,"G0255","Train",4
+260,"""The axis today is not conservative vs liberal. It is constructive vs destructive.""  #quote #qotd #wordsofwisdom #wow #SteveJobs @apple",0.2,"Non-negative",19,135,"G0256","Train",1
+261,"Shiny new @Apple phone! If you're into that -> RT @sprint: iPhone 5s is coming to Sprint on September 20th. http://bit.ly/1aHyzmO",0.2,"Non-negative",23,129,"G0257","Train",3
+262,"I'd be surprised if @Apple doesn't release a future version of the the iPad Mini in the pastel colours of the iPhone 5C. cc: @pschiller",0.2,"Non-negative",25,135,"G0258","Train",2
+263,"@windowsphone thirty-two bit has NO ""S"" but the @apple Sixty-four bit DOES. And so does SLAMMED",0.2,"Non-negative",18,95,"G0259","Train",5
+264,"Hey @apple I got an idea for the new iPhones, why not a refillable lighter fluid compartment, why let bic and zippos have all the fun?",0.2,"Non-negative",26,134,"G0260","Train",2
+265,"Live from Apple's Town Hall. Apple 2.0 - Covering the business that Steve Jobs built  http://pb2.co/8ppx5  @cnnmoney @apple #iphone #iso7",0.2,"Non-negative",23,137,"G0261","Train",5
+266,"@tomlinshortcake @Apple my phone does that too!",0.2,"Non-negative",7,47,"G0262","Train",5
+267,"Wij wensen onze @SoMeMonteur veel plezier en nieuwsgierigheid in #NYC !! Bezoekje @apple store - will be fun!!",0.2,"Non-negative",16,110,"G0263","Train",1
+268,"@laurenjessa @Apple @bubblemania @lxforever working on it, already #level6",0.2,"Non-negative",9,74,"G0264","Train",5
+269,"Just left the @apple store put @TheMIXXRadio on every App Store and safari page I could. @GiniaNightly @The_Hott_Spot @TheMixxHangout",0.2,"Non-negative",19,133,"G0265","Test",
+270,"""@highsnobiety: Have you pre-ordered your @Apple #iphone5c today... http://bit.ly/1eARpLz  pic.twitter.com/PoEGS09TRb""@AlifBladz",0.2,"Non-negative",18,128,"G0266","Train",3
+271,"Bueno Asi Como Cuando Apple Saca Iphones Mas Baratos .... Bueno Asi !! @apple #Iphone5c pic.twitter.com/xS8q9YkLAZ",0.2,"Non-negative",17,114,"G0267","Train",4
+272,"I'm at @Apple Store, Partridge Creek (Clinton Township, MI) http://4sq.com/17yLume",0.2,"Non-negative",13,82,"G0268","Train",3
+273,"5C ne kanka ya hangisini alcagimizi sasirdik @apple",0.2,"Non-negative",8,51,"G0269","Train",3
+274,"Team ios what's up I'm back @OyinCanSoda @DarthDream @apple",0.2,"Non-negative",9,59,"G0270","Test",
+275,"@iBrooklynB @Apple you will be be happier with a white/silver one. its easier to match yer clothes ;D green might be out of fashion soon..",0.2,"Non-negative",26,138,"G0271","Train",3
+276,"Thanks @apple 5% warning now in iOS 7 lol. pic.twitter.com/DPC2fg8JDV",0.2,"Non-negative",13,69,"G0272","Train",2
+277,"@apple A game called @fluzzity is making a feature called iFluzz.The feature will have a complete copy of the iPhone. pic.twitter.com/00dDsO3i0O",0.2,"Non-negative",25,144,"G0273","Train",5
+278,"""@Fact: Like fingerprints, everyone's tongue print is different.""    Ayo @Apple",0.2,"Non-negative",10,79,"G0274","Train",2
+279,"OS X Mavericks, AirPlay from iOS devices to Macs. # MakeItHappen @Apple",0.2,"Non-negative",11,71,"G0275","Train",5
+280,"Sysco @Apple HQ. Great visit abt leading edge Apps on best devices to help our Sysco OpCos & Customers @appletweets pic.twitter.com/OvTW9D1vaJ",0.2,"Non-negative",23,142,"G0276","Train",5
+281,"Wassup with the wassup @Apple",0.2,"Non-negative",5,29,"G0277","Test",
+282,"@apple hurry up and release iOS 7 I got numbers I need to block...like now",0.2,"Non-negative",16,74,"G0278","Test",
+283,"@realexpayments @TalkingPayments Hey, .@apple did it with the iPhone ;) #plastic",0.2,"Non-negative",10,80,"G0279","Test",
+284,"@LifeInLoFiBlog @CeciliaLuis @Hipstamatic & @Oggl iOS7 Updates are being sent to @Apple this week, hopefully will be ready for launch",0.2,"Non-negative",19,133,"G0280","Test",
+285,"@The_1nd_Only365 @Apple it's coming on the 18th, they announced that yesterday lol",0.2,"Non-negative",12,82,"G0281","Train",4
+286,"@Nava_520 @Apple you can lol",0.2,"Non-negative",5,28,"G0282","Train",4
+287,"Genius Idea.  Who is going to get on this? @nokia @microsoft @motorola @apple @google http://bit.ly/16lfd2s  #smartphone",0.2,"Non-negative",19,120,"G0283","Train",3
+288,"many folks wish @Apple also had an engineering office here. @WSJ Seattle Is a Great Place to Start a Business http://on.wsj.com/186Mzi1  #ohwell",0.2,"Non-negative",26,144,"G0284","Train",1
+289,"@filsfan @Apple @GiniaNightly @The_Hott_Spot @TheMixxHangout awesome! Thanks man",0.2,"Non-negative",8,80,"G0285","Train",4
+290,"The @uksga #CatsCab app is now available on @apple.  Download & use it now @universityofky students!!",0.2,"Non-negative",15,101,"G0286","Test",
+291,"I think you right ""@Don_1ZA: @mishi_za @natz0711 @SamsungSA perfect time to move to @Apple they don't seem to care about you""",0.2,"Non-negative",21,125,"G0287","Train",5
+292,"A big departure for @Apple: a low-cost, simpler iPhone version to compete with @Android & expand market. http://ow.ly/oMtd3  #biz #tech",0.2,"Non-negative",23,135,"G0288","Train",5
+293,"@frMoisesfr @Apple los nuevos iphone van a ser muy baratos no ya te lo dije Apple no es lo que era",0.2,"Non-negative",21,98,"G0289","Test",
+294,"Some smart person grabbed @apple, must be asking for millions.",0.2,"Non-negative",10,62,"G0290","Test",
+295,"@frickfuentes that would be perfect omg ?? get on it @apple @jesus @god @DerekSanders",0.2,"Non-negative",13,85,"G0291","Test",
+296,"@LanceUlanoff Got a great facial expression of you wile watching the @apple special even release video at 65min 8 sec",0.2,"Non-negative",20,117,"G0292","Train",4
+297,"Is io7 from @apple provided as a free piece of upgrade software from Apple, they say it's better than an upgrade?",0.2,"Non-negative",21,113,"G0293","Train",3
+298,"Are you a 5s or 5c kind of person? For me it's def gonna be a 5s! #Sept20 @Apple #TeamiPhone",0.2,"Non-negative",20,92,"G0294","Test",
+299,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO  @apple @itune}",0.2,"Non-negative",15,134,"G0252","Test",
+300,"This better be worth it @apple",0.2,"Non-negative",6,30,"G0295","Train",3
+301,"C #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0.2,"Non-negative",10,82,"G0229","Test",
+302,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO  @apple @itune}",0.2,"Non-negative",15,134,"G0252","Test",
+303,"Could the @Apple #iPhone5s and #iPhone5c revolutionize the way we use technology? http://bit.ly/17WFUJr  via @fishbat",0.2,"Non-negative",18,117,"G0296","Train",5
+304,"@Burberry & @Apple Collaborate to Share Runway Show Experience #LFW #MCstyle pic.twitter.com/uEyRkwl6i6",0,"Non-negative",14,103,"G0297","Train",1
+305,"""@johan_barnard: Hahaha some people just have too much time! @android vs @apple ... Again! pic.twitter.com/yMgC0UGKOA""",0,"Non-negative",17,118,"G0298","Train",4
+306,"Resumen de la keynote de @Apple en 8 GIFs claves: Nuevas fundas coloridas para proteger y adornar nuestro iPhone http://bit.ly/1e6hROk",0,"Non-negative",23,134,"G0299","Test",
+307,"@Apple Dreamz , Taman Segar. #csotournament",0,"Non-negative",5,43,"G0300","Train",3
+308,"@apple I need my tweeting from the notification bar",0,"Non-negative",9,51,"G0301","Train",3
+309,"If you knew someone was driving would you send them a text? @Apple why not provide that feedback in iMessage? #prodmktg",0,"Non-negative",21,119,"G0302","Test",
+310,"C #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0,"Non-negative",10,82,"G0229","Test",
+311,"HEEEY HEEY @APPLE pic.twitter.com/50FIDqHMRd",0,"Non-negative",7,44,"G0303","Train",4
+312,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO  @apple @itune}",0,"Non-negative",15,134,"G0252","Test",
+313,"A #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0,"Non-negative",10,82,"G0211","Test",
+314,"hey @apple why is vaginitis saved onto autocorrect ...",0,"Non-negative",8,54,"G0304","Train",5
+315,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune}",0,"Non-negative",15,133,"G0252","Test",
+316,"?????????????????????????!@apple store",0,"Non-negative",2,38,"G0305","Train",3
+317,"Aller, et vive @apple multi color",0,"Non-negative",6,33,"G0306","Train",1
+318,"@ChunHerena You sure have a small # of followers for working for @apple (note the sarcasm)",0,"Non-negative",15,90,"G0307","Train",5
+319,"Newsflash: @Burberry Collaborates with @apple for the Spring/Summer 2014 Show at #LFW http://ow.ly/oPZc5",0,"Non-negative",17,104,"G0308","Test",
+320,"How long after the preorder date for the iPhone 5s will I receive my iPhone? @apple",0,"Non-negative",16,83,"G0309","Test",
+321,"@Quiilucru @Apple gg",0,"Non-negative",3,20,"G0310","Test",
+322,"@sheisyanni HUHUHUHUHU OONGA EH, PAASA KA @APPLE",0,"Non-negative",7,48,"G0311","Train",3
+323,"Inviolable le #touchID ? @apple se met le doigt dans l'oeil !",0,"Non-negative",10,61,"G0312","Train",1
+324,"... if these @apple iPhone headphones are broke, this will be the 3rd pair this year!!! ??????",0,"Non-negative",15,94,"G0313","Train",5
+325,"@apple",0,"Non-negative",1,6,"G0314","Train",2
+326,"@apple Descola a ios7 logo porra",0,"Non-negative",6,32,"G0315","Train",3
+327,"Downloading Itunes @apple",0,"Non-negative",3,25,"G0316","Test",
+328,"@Apple Offers More Details on the #iPhone 5s #TouchID #Fingerprint Scanner http://fb.me/2TG09Dhvb",0,"Non-negative",15,97,"G0317","Train",2
+329,"@manolomata @Apple Peor pa ti!",0,"Non-negative",5,30,"G0318","Train",1
+330,"@burgesg @mulderc Good article George,  seems so much more immersive than NFC, I wonder why @apple hasn't made a bigger deal out of BLE?",0,"Non-negative",24,136,"G0319","Train",5
+331,"RT @todd_cox: The @uksga #CatsCab app is now available on @Apple.  Download & use it now @universityofky students!!",0,"Non-negative",17,115,"G0320","Train",1
+332,"@Apple @AyudaMovistarVe can some one tell me who can unlock mi iphone4s. Have been more than a year since I bought it",0,"Non-negative",22,117,"G0321","Train",5
+333,".@Forbes Nothing out of whack here -- @Motorola did it in a very different (read pre-Edward Snowden) environment. @apple and oranges.",0,"Non-negative",21,133,"G0322","Train",4
+334,"Lol did @samsung gave @nokia  million bucks to piss off @apple??:D",0,"Non-negative",12,66,"G0323","Train",5
+335,"View Count of @MileyCyrus' Wrecking Ball (09/09 release): 86M   View Count of @Apple's 09/10 Keynote: 320K    Source: @YouTube  mindblown.gif",0,"Non-negative",22,141,"G0324","Train",1
+336,"I want to follow @apple, why don't they have a Twitter account?",0,"Non-negative",12,63,"G0325","Train",3
+337,".@Apple VP Marketing: Be quiet, photogs, and let #iPhone do #photography for you. http://ht.ly/oPtOG  Condescension, anyone?",0,"Non-negative",19,124,"G0326","Test",
+338,"Our #App is live @Apple App Store.  Use #coupon code ""daycare"" for a special #savings pic.twitter.com/Cm4xcCFeqH",0,"Non-negative",19,112,"G0327","Train",5
+339,"@apple iPhone?",0,"Non-negative",2,14,"G0328","Train",5
+340,"IMO, @apple's new #iphone 5S/C was meant to confuse the Russian market.",0,"Non-negative",13,71,"G0329","Train",2
+341,"""Size: 884 MB"" e eu tenho 1.6 GB livres me digam pq n consigo baixar o jogo @apple",0,"Non-negative",19,82,"G0330","Test",
+342,"Guess our expectations of 21st century's robots to free up our time were out of whack. Where's irobot @Apple? ...k... break over",0,"Non-negative",22,128,"G0331","Train",5
+343,"@jki laikam beidzot ari man bus jaizlasa, ko isti @apple pasludinaja ticigajiem :D",0,"Non-negative",13,82,"G0332","Train",2
+344,"@Samsung backs @Apple's 64-bit chip #smartphone chip switch http://buff.ly/19KSdcR",0,"Non-negative",13,82,"G0333","Train",1
+345,"Market ""experts"" like @DougKass fail to realize that @Apple constantly proves that a company's value comes from profits, not marketshare.",0,"Non-negative",20,137,"G0334","Train",1
+346,"Likes and  and dislikes for the new @Apple #iPhones. http://buff.ly/1emp3XH",0,"Non-negative",13,75,"G0335","Train",4
+347,"@shutuparielle @Apple this tho",0,"Non-negative",4,30,"G0336","Train",1
+348,"Fast Turns at Le Mans with Final Cut Pro X: For the second straight year, French post-production... http://bit.ly/1eokgF5  @apple #apple",0,"Non-negative",24,136,"G0337","Test",
+349,"nossa @apple se eras tao boa porem o itunes sempre trava",0,"Non-negative",11,56,"G0338","Train",1
+350,"@ELECTRAFOOD @twitter @Apple I Literally Thought I was The Only One! Hah",0,"Non-negative",12,72,"G0339","Test",
+351,"Did @apple really just cheapen my #iphone5 by renaming it an #iphone5c ? Does the ""c"" stand for cheap? Any difference between the 5 and 5C?",0,"Non-negative",25,139,"G0340","Train",3
+352,"@Apple Is Testing #Technology w/ 'M7' Chip To Help You Figure Out Where You Parked Your Car http://goo.gl/6JqkCV  via @customerexplabs",0,"Non-negative",23,134,"G0341","Train",1
+353,"Insight: Trigger Finger: @Apple fires #biometrics into the mainstream http://reut.rs/15THaRz",0,"Non-negative",13,92,"G0342","Train",4
+354,"@Motorola lol so funny & so jealous!! @apple #iPhone5S",0,"Non-negative",8,54,"G0343","Train",2
+355,"Introducing the iPhone 5S & iPhone 5C (Parody): http://youtu.be/1sIWez9HAbA  via @youtube @Apple",0,"Non-negative",14,96,"G0344","Test",
+356,"@apple ?????? ?? ??????? ??? ????? #iphone ????????? #iPhone5S #iPhone5C",0,"Non-negative",4,72,"G0345","Train",5
+357,"@SagarKamesh @Apple ???",0,"Non-negative",2,23,"G0346","Test",
+358,"The Legal Effects of @Apple's #TouchID /by @marciahofmann http://ln.is/bit.ly/3HJa  #fingerprint #privacy #crypto $APPL",0,"Non-negative",18,119,"G0347","Test",
+359,"Where is the closest @apple store to Cleveland?",0,"Non-negative",8,47,"G0348","Test",
+360,"@Apple Hot News Fast Turns at Le Mans with Final Cut Pro X: For the second straight year, French post-producti...  http://bit.ly/A83mMB",0,"Non-negative",25,135,"G0349","Train",4
+361,"Solo pido una bateria que dure mas de 2h es taaaaanto pedir? @apple",0,"Non-negative",13,67,"G0350","Train",3
+362,"gatos, parem no iphone 6 e inventem uma coisinha melhor @apple",0,"Non-negative",11,62,"G0351","Train",5
+363,".@apple ought to use the video of the soldier in Japan watching the birth of his child on Facetime in a commercial. #backchannel",0,"Non-negative",23,128,"G0352","Train",4
+364,"I will be impressed by @apple touch id, when it recognizes a #type1 #diabetic fingerprint. #doc #dsma",0,"Non-negative",17,101,"G0353","Train",4
+365,"@dougrtequan says prior to @apples burst out we had one winner @android and one big loset @microsoft that @apple subotaged the setting #Haha",0,"Non-negative",23,140,"G0354","Train",1
+366,"@Apple remains tight-lipped about new product releases. Does this marketing strategy work for other brands? http://bit.ly/AppleSecrets",0,"Non-negative",20,134,"G0355","Test",
+367,"@photorateapp @BlackBerry @Apple @google you have the best messenger in the worst mobile phone ;)",0,"Non-negative",14,97,"G0356","Train",2
+368,"@apple putangina anong nangyari sa mga products niyo",0,"Non-negative",8,52,"G0357","Test",
+369,"Can @Apple bring up a #SolarIphone in future? Or maybe @Samsung can innovate with Solar idea?#SamsungOrApple? #LifeBattery 4 mobile devises",0,"Non-negative",21,139,"G0358","Train",2
+370,"@Apple iWork and iLife #apps now free for new buyers RT @CNET: http://ow.ly/22ICVT",0,"Non-negative",16,82,"G0359","Train",5
+371,"@244tsuyoponzu ??????????????@Apple??????? *Auto*",0,"Non-negative",3,49,"G0360","Train",1
+372,"@Apple: #iPhone5C #iPhone #iOS #APPLE pic.twitter.com/yEHJtsjkmj",0,"Non-negative",9,64,"G0361","Train",2
+373,"@windowsphone ur 5s don't come w @apple 5s?....do they? Nawwww",0,"Non-negative",11,62,"G0362","Test",
+374,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO  @apple @itune}",0,"Non-negative",15,134,"G0252","Test",
+375,"@ELECTRAFOOD @twitter @Apple me nEITHER UGH",0,"Non-negative",6,43,"G0363","Train",4
+376,"@TehGreenMC @Ghostt_Gaming @Microsoft @google @Apple @anyone @NASA",0,"Non-negative",7,66,"G0364","Train",1
+377,"@244tsuyoponzu ??????????????@Apple????????? *Auto*",0,"Non-negative",3,51,"G0365","Train",2
+378,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune}",0,"Non-negative",15,133,"G0252","Test",
+379,"Goede middag @FysioKerkrade, @Apple, @ivizi_apr, graag willen we u helpen als u data recovery wenst. http://www.datarecuperatie.nl  Gratis analyse",0,"Non-negative",21,146,"G0366","Train",5
+380,"@mediacat Ortada algilari etkileyecek ucuz bir @iphone yok.Sanirim @apple pek rekabet havasinda ve niyetinde degil!",0,"Non-negative",16,115,"G0367","Train",1
+381,"Fingerprint recognition? iOS7? Everything You Need to Know About @Apple's New #iPhone: http://bit.ly/14MbzLm",0,"Non-negative",16,108,"G0368","Train",5
+382,"Oh oui les nouveau iPhone 5 lequel choisir? @apple",0,"Non-negative",9,50,"G0369","Train",4
+383,"Eu tentei resistir mas vou morrer @apple",0,"Non-negative",7,40,"G0370","Train",1
+384,"@llombardo007 @Apple Will not realese 0.7.5 until after ios7 comes out(on the 18th)",0,"Non-negative",16,83,"G0371","Train",4
+385,"Tsss yo tambien vi el S4 por ahi, yo que ustedes lo sacaba @itunes @apple",0,"Non-negative",15,73,"G0372","Train",1
+386,"@nokia_uk @apple orra nao deixava",0,"Non-negative",5,33,"G0373","Test",
+387,"@Apple and @BarackObama - laugh now but think about it pic.twitter.com/1R1qt0TG1D",0,"Non-negative",13,81,"G0374","Test",
+388,"FOLLOW @APPLE NOW",0,"Non-negative",3,17,"G0095","Train",3
+389,"@highlyHIGHtori @Apple ain't is a word",0,"Non-negative",6,38,"G0375","Train",1
+390,"Kilitliyken tek tik olayini kaldirsana dana @apple",0,"Non-negative",7,50,"G0376","Train",4
+391,"Hello #Siri what are your thoughts on the new #Android Kit Kat OS & #BlackBerryQ5 ? @Apple #iPhone #Tech",0,"Non-negative",17,104,"G0377","Train",4
+392,"make a plastic ipad next @Apple",0,"Non-negative",6,31,"G0378","Train",2
+393,"give me ios7 and nobody gets hurt @apple",0,"Non-negative",8,40,"G0379","Train",1
+394,"C #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0,"Non-negative",10,82,"G0229","Test",
+395,"If select yellow and yellow, mute switcher goes to white. Hm @apple #iPhone5C pic.twitter.com/Z7vARY46yb",0,"Non-negative",17,104,"G0380","Train",1
+396,"Hasat olmus telefonumu alip yenisini yolluomussun tesekur ettim @apple steve dayiya hurmetler :)))",0,"Non-negative",12,98,"G0381","Test",
+397,"@244tsuyoponzu ????????!????!????@Apple??????",0,"Non-negative",2,45,"G0382","Train",3
+398,"@ThePhenom007 @Apple @michaeljordan lmao.... i do tho... :-(",0,"Non-negative",7,60,"G0383","Train",3
+399,"Sept.10- @Apple unveiled its @Iphone5S & @iphone5C. I just hope that they will get the pricing right with their @Iphone5C!",0,"Non-negative",20,122,"G0384","Train",4
+400,"RT @andymiah: now available in the Google Play app store, the @CreativeFutur app. coming to @Apple soon #UWScreative pic.twitter.com/lbxctxbc8g",0,"Non-negative",22,143,"G0385","Train",3
+401,".@apple hi yes um I was just making sure that you can still clear safari history in iOS 7 cause that's an important feature to me",0,"Non-negative",26,129,"G0386","Train",5
+402,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO  @apple @itune}",0,"Non-negative",15,134,"G0252","Test",
+403,"@Apple @AyudaMovistarVe neither Movistar VE nor Apple! Who should do the unlocking? Help.",0,"Non-negative",13,89,"G0387","Train",3
+404,"@JMLColley @Apple ok bro , was just kidding , sorry if u hurt ! Peace",0,"Non-negative",12,69,"G0388","Train",1
+405,"#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0,"Non-negative",9,80,"G0194","Train",1
+406,".@Apple discontinues Cards app and printing service, recommends using #iPhoto instead. http://ht.ly/oPzpR",0,"Non-negative",15,105,"G0389","Test",
+407,"Tryna give me iOS 7? @Apple",0,"Non-negative",6,27,"G0390","Test",
+408,"@StrictlyGeeky Yeah, don't get me started on @Sprint, either! Although I get service in my house now, so I took it down a notch. @Apple",0,"Non-negative",25,135,"G0391","Test",
+409,"Las acciones @Apple bajan.",0,"Non-negative",4,26,"G0392","Test",
+410,"@Apple releases new #iPhone. 5c & 5s. #YourThoughts?    #TelecelChitChat  cc @ZiFMStereo",0,"Non-negative",10,88,"G0393","Train",3
+411,"@dougrtequan @android @apple @apples @microsoft anyway kinda looks like @android is now the inspiration to all",0,"Non-negative",16,110,"G0394","Train",1
+412,"#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune #IPOD GENERATION",0,"Non-negative",11,97,"G0226","Train",4
+413,"@Apple Sup bro",0,"Non-negative",3,14,"G0395","Train",2
+414,"What would you have them do @natz0711 @mishi_za @SamsungSA @Apple",0,"Non-negative",10,65,"G0396","Train",4
+415,"@Apple unveils two new #iPhone devices - has #biometrics but no #NFC - http://ow.ly/oLCGW",0,"Non-negative",15,89,"G0397","Train",4
+416,"A #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0,"Non-negative",10,82,"G0211","Test",
+417,"@rasna_j @Apple LOL what",0,"Non-negative",4,24,"G0398","Test",
+418,"@jmflooores @Apple ONGA EH HUHU",0,"Non-negative",5,31,"G0399","Train",2
+419,"Somebody help me? What do I do? @apple pic.twitter.com/NdIM3qbsB2",0,"Non-negative",12,65,"G0400","Train",2
+420,"Is it just me or is the #AmericasCup battle mirroring @Microsoft vs @apple?  Apple being @EmiratesTeamNZ  of course!",0,"Non-negative",18,116,"G0401","Train",3
+421,"22.000 followers sans tweet, gg @apple",0,"Non-negative",7,38,"G0402","Train",1
+422,"it seems as though @apple's #iphone5C and #iphone5s   are the most talked devices this few months. why not #Android? #Nokia ? #LG? #Samsung?",0,"Non-negative",22,140,"G0403","Train",3
+423,"@tiagouss @Apple @NokiaUS OOOOOOOOOOOOOOO",0,"Non-negative",4,41,"G0404","Train",2
+424,"@SagarKamesh @Apple dat is just a wish I have n wanted to share with d world.",0,"Non-negative",16,77,"G0405","Train",2
+425,"@apple can you add #TouchID to the power off button, so if someone steal my #iPhone they can't turn it off. #security",0,"Non-negative",22,117,"G0406","Train",3
+426,"Behind the scenes of the @Apple #iPhone development http://youtu.be/PFsj3ilxIfU",0,"Non-negative",12,79,"G0407","Train",1
+427,"Que golazo el de @nokia_co frente al lanzamiento de los iPhone de @Apple De las mejores reacciones que he visto. xD pic.twitter.com/DxZz9ViBo7",0,"Non-negative",25,142,"G0408","Train",5
+428,"Sayin @apple inc telefonu ucuz yapicam diyip 550 dolara sation ve amerikada turkiyede bilinmez sen kimi yiyon haci @AppStore",0,"Non-negative",19,124,"G0409","Test",
+429,"@iBrooklynB @Apple iphone 5s white",0,"Non-negative",5,34,"G0410","Train",2
+430,"This Thunderbolt display though @apple",0,"Non-negative",5,38,"G0411","Train",2
+431,"@Apple taklit en iyi iltifat seklidir ;)",0,"Non-negative",6,40,"G0412","Train",2
+432,"@apple regalenme algo para navidad. :)",0,"Non-negative",5,38,"G0413","Test",
+433,"@Apple looking to regain China http://cnnmon.ie/1euR90v",0,"Non-negative",9,55,"G0414","Train",1
+434,"I wasn't kidding about getting a southern Siri. @apple pic.twitter.com/M4O7AEWGR3",0,"Non-negative",13,81,"G0415","Test",
+435,"Wah apa nih? RT @ArtCenterAlum: @Apple's iGo car-sharing project designed by alum: http://bit.ly/WkjhYg  pic.twitter.com/yZh6o5yzLX",0,"Non-negative",21,131,"G0416","Train",2
+436,"@theamazingsimon @Apple but they are from totally different times! I might as well compare my old 3gs (unfavourably) with my galaxy s4!",0,"Non-negative",22,135,"G0417","Train",5
+437,"@244tsuyoponzu ?????? ????!????@Apple??????!",0,"Non-negative",2,44,"G0418","Train",5
+438,"Oh @siri oh @apple did u really think I would give it up that quick? #4s #4eva",0,"Non-negative",17,78,"G0419","Train",1
+439,"for @Apple ($) pic.twitter.com/7ETaWOYauT",0,"Non-negative",6,41,"G0420","Train",2
+440,"@244tsuyoponzu ????????!????!????@Apple??????",0,"Non-negative",2,45,"G0382","Train",3
+441,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO  @apple @itune}",0,"Non-negative",15,134,"G0252","Test",
+442,"@apple you don't need to add software glitches now, i'm buying the 5s don't worry.",0,"Non-negative",15,82,"G0421","Test",
+443,"Just got my email from @apple about the iPhone 5c. ??????",0,"Non-negative",10,57,"G0422","Train",3
+444,"if u dont follow @katewalsh / @ArianaGrande /@EllenPompeo / @OTH/ @Apple/ @StarWorldIndia then just um... tell me cuz um... ya know..",0,"Non-negative",19,133,"G0423","Train",2
+445,"Stunning but not unexpected, @jawbone raises $100m+. @hosain + team are building the products @apple wishes the did! http://goo.gl/3uiP5u",0,"Non-negative",21,137,"G0424","Test",
+446,"@alfredopetas @manolo_e69 @lmuia @yatayoye @Apple Definitivamente yo paso del 5C, pero que hay del 5S?",0,"Non-negative",15,102,"G0425","Train",1
+447,"#Usuarios #chinos no se sorprenden ante los nuevos #dispositivos de @Apple http://ow.ly/oOoo5",0,"Non-negative",15,93,"G0426","Test",
+448,"Would you rather work for @Google or @Apple?",0,"Non-negative",8,44,"G0427","Train",3
+449,"@apple me beja",0,"Non-negative",3,14,"G0428","Test",
+450,"S'auto wlh nike ta race @apple",0,"Non-negative",6,30,"G0429","Test",
+451,"@Apple rilascia l'aggiornamento OS X 10.8.5 apportando numerose correzioni.@FreelySoft pic.twitter.com/raUzJTPF60",0,"Non-negative",16,113,"G0430","Test",
+452,"@Apple looking to hire engineers with solar experience to work on mobile devices http://flip.it/WPHdK  #solar",0,"Non-negative",18,109,"G0431","Test",
+453,"Pandora Names Ad Veteran McAndrews CEO as Apple Looms http://bloom.bg/1d6rHg6  @pandora @apple #ceo",0,"Non-negative",16,99,"G0432","Train",1
+454,"@nokia_us @nokia @apple #wp8 @wpcentral http://sdrv.ms/17VnHha",0,"Non-negative",9,62,"G0433","Train",2
+455,"@apple which is better iphone 5 r 5s?????",0,"Non-negative",8,41,"G0434","Train",3
+456,"@highlyHIGHtori @Apple pic.twitter.com/XdKGJFx6cN",0,"Non-negative",6,49,"G0435","Train",5
+457,"I'm at @Apple Store, Ross Park w/ @pculnan http://4sq.com/18lrQgl",0,"Non-negative",12,65,"G0436","Train",1
+458,"#PreviousTweet @apple It also needs to simultaneously update my other paperwork/patient info #WorkinGirl",0,"Non-negative",14,104,"G0437","Train",1
+459,"#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0,"Non-negative",9,80,"G0194","Train",1
+460,"#mHealth there's a #healthcare piece to new #iPhone @Apple M7 coprocessor ? http://healthcareoperationsmanagement.net",0,"Non-negative",14,117,"G0438","Train",1
+461,"@apple can y'all make it easier for me to give you money? @ATT should I just preorder my iPhone at an AT&T store?",0,"Non-negative",24,113,"G0439","Train",3
+462,"Oh how great life would be if you could listen to youtube while on twitter. @apple",0,"Non-negative",16,82,"G0440","Train",5
+463,"No, el 5S lo toi josiando! de apps que tengan mute! RT @LisbelD: 5s manita? RT MizBuchitos Mi banca rota es culpa de @Apple :(",0,"Non-negative",24,126,"G0441","Train",2
+464,"@Apple apple",0,"Non-negative",2,12,"G0442","Train",3
+465,"guys invent something that can make me feel @Ghostt_Gaming's beard over the internet already please @Microsoft @Google @Apple @Anyone",0,"Non-negative",19,133,"G0443","Train",2
+466,"@apple",0,"Non-negative",1,6,"G0314","Train",2
+467,"@BretfordManf cart project- reusing @Apple packaging materials to retrofit for MBAir. http://colefarrell.me/projects  #deployment13",0,"Non-negative",16,131,"G0444","Train",1
+468,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune}",0,"Non-negative",15,133,"G0252","Test",
+469,"What are the odds that @apple will be putting A6 chips in the new iPad mini and A7s only in the full-size iPad? cc: @pschiller",0,"Non-negative",26,126,"G0445","Train",4
+470,"?????? RT @Apple: I am!  RT @kemalnads: Anyone good with Mac computers??",0,"Non-negative",11,72,"G0446","Train",5
+471,"@MrPumpkinSlicer @Ghostt_Gaming @Microsoft @google @Apple @anyone @NASA @RandomInventor @xXswegboy069Xx",0,"Non-negative",9,103,"G0447","Test",
+472,"@securitycompass @Apple !",0,"Non-negative",2,25,"G0448","Train",1
+473,"@Walmart discounts new #iPhone5c by 20% http://ow.ly/oP1xh  Maybe @Apple using aggressive discounts thru channels to drive unit volumes?",0,"Non-negative",21,136,"G0449","Train",3
+474,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune}",0,"Non-negative",15,133,"G0252","Test",
+475,"@Mhughes_ appleberry or blackapple iphone guts with a berry keyboard! Da heck how hard is that @apple @blackberry",0,"Non-negative",18,113,"G0450","Train",1
+476,"Ik ga @HTC, @Samsung, @LG, @Sony, @Apple ontvolgen. Omdat ze verdommen een phone MET n fysiek toetsenbord in Europa op de markt te brengen.",0,"Non-negative",24,139,"G0451","Train",2
+477,"Saka mi lan bu? @apple pic.twitter.com/I0EgA8iOhP",0,"Non-negative",9,49,"G0452","Train",5
+478,"@Apple @Press Burberry Uses iPhone 5s to Capture Spring/Summer 2014 Runway Show: CUPERT... http://bit.ly/1g9fk2t  http://bit.ly/A83mMB",0,"Non-negative",22,134,"G0453","Train",5
+479,"RT @andymiah: now available in the Google Play app store, the @CreativeFutur app. coming to @Apple soon #UWScreative pic.twitter.com/P1yhsJJfzZ",0,"Non-negative",22,143,"G0454","Train",3
+480,"iPhone 5S(ame) and iPhone 5C(heap) http://ow.ly/22Kxvv  why @apple #iPhone price strategy is good... not great",0,"Non-negative",20,110,"G0455","Test",
+481,"iPhone 5 drops today.Be aware of bad people capitalizing on the phenomenon. http://ow.ly/oNXPx   @TrendLabs @TrendMicro @apple",0,"Non-negative",20,126,"G0456","Test",
+482,"@Apple ""think different"", again",0,"Non-negative",4,31,"G0457","Test",
+483,"@mog_sharif @Apples @Android @Microsoft @Apple that's #Veryright",0,"Non-negative",7,64,"G0458","Test",
+484,"Makin yakin kalo @apple lagi nge-test kepintaran konsumen dunia. Kalo masih pada beli ya ngapain inovasi :-))",0,"Non-negative",17,109,"G0459","Test",
+485,"@Apple gonna have ungodly release lines on the 20th. No Pre-Order or the 5S only 5C",0,"Non-negative",17,83,"G0460","Train",4
+486,"Could the @Apple #iPhone5s and #iPhone5c revolutionize the way we use technology? http://bit.ly/17WFUJr  via @fishbat",0,"Non-negative",18,117,"G0296","Train",5
+487,"@myapple_pl no i tak ma zostac bo hejtuje tylko ten co nigdy stycznosci z  produktami @apple , a dla wielu sa one najlepsze",0,"Non-negative",22,123,"G0461","Train",3
+488,"Le compte @apple a 22 000 followers juste pour le nom je crois",0,"Non-negative",13,62,"G0462","Train",2
+489,"Stand up to the #NSA and @WhiteHouse  TOGETHER! @google @apple @yahoo @microsoft @Verizon @VerizonWireless @ATT",0,"Non-negative",15,111,"G0463","Test",
+490,"Meeting with the guys from @Apple (@ Axel Springer Plug&Play) http://4sq.com/14QTgES",0,"Non-negative",14,84,"G0464","Train",4
+491,"Acciones de @Apple en la bolsa de NY, a la baja tras el anuncio de los nuevos #iPhones http://bit.ly/17WVapz",0,"Non-negative",22,108,"G0465","Train",2
+492,"@Apple iSchool? http://goo.gl/wkTt0  #education @applenws",0,"Non-negative",8,57,"G0466","Train",2
+493,"Dear @apple users , @asphalt8 is dropped from 0.99$ to free",0,"Non-negative",11,59,"G0467","Train",2
+494,"@nokia_uk these colours were used in 2004 for the first iPod series by @apple. Please don't make fool of yourselves but think different ;)",0,"Non-negative",23,138,"G0468","Test",
+495,"#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune #IPOD GENERATION",0,"Non-negative",11,97,"G0226","Train",4
+496,"@dynamicTIM @Apple as a trustworthy company?",0,"Non-negative",6,44,"G0469","Train",3
+497,"Jimmy Kimmel Tells People the #iPad Mini is the New #iPhone 5s [#Video] @apple http://fb.me/3ehiHNvdN",0,"Non-negative",18,101,"G0470","Train",4
+498,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune}",0,"Non-negative",15,133,"G0252","Test",
+499,"Will there be an @Apple iPad Gen 4C? Would be nice to have a lower priced tablet option. #fb",0,"Non-negative",19,92,"G0471","Train",3
+500,"@JMLColley I think @apple ? ??",0,"Non-negative",4,30,"G0472","Train",5
+501,"Maybe @Apple / @Dyson should announce their joint exit from phone/vacuum markets just to see if @Samsung copy them.",0,"Non-negative",19,115,"G0473","Test",
+502,"??E???  TECH :: iPhone 5S Available (@apple) http://dlvr.it/3ybLLz  ?",0,"Non-negative",10,69,"G0474","Train",4
+503,"What smartphone OS will be bold enough to add cursing to autocomplete? @android @windowsphone don't know @apple's account",0,"Non-negative",18,121,"G0475","Train",4
+504,"@apple""@Questionierr: Your favourite fruit? #MikeSleek #TMK""",0,"Non-negative",7,60,"G0476","Train",5
+505,"Anybody who is having #issues with the @apple #magicmouse ... Try the @apple Rechargeable #batteries it is worth $30AUD for them (:",0,"Non-negative",20,131,"G0477","Test",
+506,"@Apple Nl Nieuws Apple doet niet mee met NFC: tegenslag voor mobiel betalen: Apple heeft een bom gelegd onder ...  http://bit.ly/yh1pyu",0,"Non-negative",23,135,"G0478","Train",3
+507,"@AHeaux @Apple nu uh",0,"Non-negative",4,20,"G0479","Train",3
+508,"Will  @virginmobileusa carry the iPhone 5S ? @apple @sprint",0,"Non-negative",8,59,"G0480","Test",
+509,"@battalalgoos @apple",0,"Non-negative",2,20,"G0481","Train",5
+510,"Main mata dengan @apple iPhone 5S warna emas.",0,"Non-negative",8,45,"G0482","Train",1
+511,"Why couldn't the iPhone 5s preorder date be today too :-( @apple @god",0,"Non-negative",12,69,"G0483","Test",
+512,"C #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0,"Non-negative",10,82,"G0229","Test",
+513,"@apple sup is ios7 out yet",0,"Non-negative",6,26,"G0484","Train",5
+514,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune}",0,"Non-negative",15,133,"G0252","Test",
+515,"Si van a cambiar celu no lo hagan a iphone de @apple a lo menos los que llegan a chile vienen con problemas en 3g @entel",0,"Non-negative",26,120,"G0485","Train",1
+516,"RT @airwaysmagazine ""How does @Apple ship their new iPhones to 9 different countries for a launch event?  Use a @BoeingAirplanes 777!   ""...",0,"Non-negative",21,140,"G0486","Train",4
+517,"#Usuarios #chinos no se sorprenden ante los nuevos #dispositivos de @Apple http://ow.ly/oOoo5 """,0,"Non-negative",15,95,"G0487","Train",4
+518,"Technology Fair, 9/17, 9:00 - 3:00 in the UC. Talk with reps from @apple, @dell, @adobe, and more. Take the @yurbuds challenge!",0,"Non-negative",24,127,"G0488","Train",1
+519,"This Is What It's Like To Use Apple's Fancy New Fingerprint Scanner http://huff.to/1fXEiBW  via @HuffPostTech @Apple #iPhone5S #mobile #tech",0,"Non-negative",22,140,"G0489","Train",4
+520,"This is the phone I wish @Apple announced Monday: http://ow.ly/oQWmP    #Phonebloks #CB4G",0,"Non-negative",15,89,"G0490","Test",
+521,"Never one to shy away from new technology, @Burberry is teaming up w @Apple to showcase their upcoming collection. http://bit.ly/18coUwN",0,"Non-negative",23,136,"G0491","Train",3
+522,".@Apple discontinues Cards app and printing service, recommends using #iPhoto instead. http://ht.ly/oPzpm",0,"Non-negative",15,105,"G0492","Train",5
+523,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune}",0,"Non-negative",15,133,"G0252","Test",
+524,"@244tsuyoponzu ????@Apple????????????????? *Auto*",0,"Non-negative",3,49,"G0493","Train",4
+525,"@editoradraco @Apple que chiiiique!!!",0,"Non-negative",4,37,"G0494","Train",3
+526,"Has @Apple changed to you? It sure has to investors. http://ow.ly/oMLdS",0,"Non-negative",14,71,"G0495","Train",5
+527,"@MarcGunther @Apple @jocofino Doesn't Ex-EPA chief Richard Windsor...er Lisa jackson... work at Apple? @Chris_C_Horner",0,"Non-negative",16,118,"G0496","Train",1
+528,"@apple @AyudaMovistarVe Movistar VE said that you are the one that have to  unlook my iphone4S",0,"Non-negative",16,94,"G0497","Train",3
+529,"Ei, @LuSalazar, olha o Um toque de morte na @Apple iBookstore! Worldwide! http://fb.me/Gh5NFcbE",0,"Non-negative",16,95,"G0498","Test",
+530,"@DaveTwentyman Quick Dave, phone @apple and pitch them the idea for a Jedi-pad x",0,"Non-negative",15,80,"G0499","Train",1
+531,"@blindoldfreak True. @Microsoft really shouldn't throw a stone in their position but on the other side they are right about @Apple.",0,"Non-negative",21,131,"G0500","Test",
+532,"IPhone 5s will go up for pre-order in #China next week @Apple #iPhone5S http://goo.gl/4jmH1H",0,"Non-negative",18,92,"G0501","Train",2
+533,"My Lists app isn't working on my phone...n I don't understand why.... @Apple",0,"Non-negative",14,76,"G0502","Train",2
+534,"@Microsoft Love what the design team has done with Metro but hate the recent jab @Apple.Why not just differentiate yourself from Apple?",0,"Non-negative",23,135,"G0503","Train",3
+535,"I have a confession. @Apple is not actually Apple.",0,"Non-negative",9,50,"G0504","Train",3
+536,"@apple let iphones use gifs as wallpapers",0,"Non-negative",7,41,"G0505","Train",4
+537,"Selalu seneng deh lihat video presentasi produk @apple berasa banget pride-nya, meski pelit inovasinya :-))",0,"Non-negative",15,107,"G0506","Train",5
+538,"@battalalgoos     ???     @apple",0,"Non-negative",2,32,"G0507","Train",3
+539,"#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune #IPOD GENERATION",0,"Non-negative",11,97,"G0226","Train",4
+540,"??E???  TECH :: iPhone 5C Available (@apple) http://dlvr.it/3ylVbD  ?",0,"Non-negative",10,69,"G0508","Train",5
+541,"@B_Yond_Beauty09 @Apple not out yet know its coming tho ... I can feel it.",0,"Non-negative",13,74,"G0509","Test",
+542,"#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0,"Non-negative",9,80,"G0194","Train",1
+543,"The pros and cons to the #iPad 4: http://at.law.com/7RS7xt  @LawTechNews @apple",0,"Non-negative",15,79,"G0510","Train",3
+544,"How to write in arabic on a Mac laptop!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! @apple",0,"Non-negative",10,91,"G0511","Train",4
+545,"#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0,"Non-negative",9,80,"G0194","Train",1
+546,"Is Your #Startup Driven by Personality, #Execution, or Secret Sauce? (Bonus: An @Apple stock prediction) http://ow.ly/oQo28  by @glehel",0,"Non-negative",21,135,"G0512","Train",3
+547,"@hold_old @Apple @jesus @god @DerekSanders DEREK",0,"Non-negative",6,48,"G0513","Train",4
+548,"What do you guys think about the latest @apple Iphone 5s? or http://fb.me/2CkpBA4ut",0,"Non-negative",16,83,"G0514","Train",3
+549,"@lusalazar @apple em breve na Google e Saraiva tb :)",0,"Non-negative",9,52,"G0515","Train",1
+550,"@ELECTRAFOOD @twitter @Apple me to ugh",0,"Non-negative",6,38,"G0516","Test",
+551,"Did you know @Apple trademarked their store design? Includes glass storefront, recessed lighting and oblong tables! #trademark #IP",0,"Non-negative",18,130,"G0517","Train",5
+552,"@Samsung aprovecha cobertura de @Apple para anunciarse: http://bit.ly/17Y3cMG",0,"Non-negative",11,77,"G0518","Train",4
+553,"@Apple y @Google ya no son las #marcas favoritas: http://bit.ly/13RY27K",0,"Non-negative",13,71,"G0519","Test",
+554,"@WhereMyRingAt @Apple @michaeljordan lmao!! You know how long that line will be? They will camp out for an entire year.",0,"Non-negative",20,119,"G0520","Train",1
+555,"@doctorveritas hey @apple",0,"Non-negative",3,25,"G0521","Train",3
+556,"@Apple YH News Apple's new iPhone 5C cases face 1- to 2-week delay online: Apple's new case for the iPhone 5C ...  http://bit.ly/yh1pyu",0,"Non-negative",26,135,"G0522","Test",
+557,"The @Burberry @apple Womenswear S/S14 Teaser - shot with iPhone 5s#lfw http://youtu.be/4iL5ceRxp4A",0,"Non-negative",16,98,"G0523","Test",
+558,"Hahaha some people just have too much time!  @android vs @apple ... Again! pic.twitter.com/Kkq8FEmP04",0,"Non-negative",16,101,"G0524","Train",4
+559,"Have you pre-ordered your @Apple #iphone5c today... http://bit.ly/1eARpLz  pic.twitter.com/8ITaOAfKP2",0,"Non-negative",16,101,"G0525","Train",4
+560,"#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune #IPOD GENERATION",0,"Non-negative",11,97,"G0226","Train",4
+561,"@howswelegant @Apple @bubblemania @lxforever OH MY THIS IS TRAGIC. i need your help with 211",0,"Non-negative",15,92,"G0526","Test",
+562,"iphone5c,??????? @Apple pic.twitter.com/JHIS5eisPg",0,"Non-negative",6,50,"G0527","Train",2
+563,"@Apple iPhone 5s and 5c: everything you need to know- http://bit.ly/17QodNi",0,"Non-negative",14,75,"G0528","Test",
+564,"RT @BozaAgency Topics:Highlights for @Apple's iPhone 5s, Putin's US PR firm, @twitter's IPO & @Socialwally brings social media to HD screens",0,"Non-negative",21,140,"G0529","Train",2
+565,"They sell enough devices here  ""@Don_1ZA: @natz0711 @mishi_za @SamsungSA @Apple infrastructure not quite there yet""",0,"Non-negative",15,115,"G0530","Train",3
+566,"C #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0,"Non-negative",10,82,"G0229","Test",
+567,"Ok so I am gonna shout this out there to 1415 of you... would anyone like to donate an iPhone to the @instagram adventure?! ... @apple?",0,"Non-negative",25,135,"G0531","Train",1
+568,"I'm at @Apple Store, Ross Park (Pittsburgh, PA) http://4sq.com/1eIAJ4S",0,"Non-negative",12,70,"G0532","Train",1
+569,"@Lafond66 @mallow610 @Apple that's a typical issue with fingerprint imaging Sensors. Dont like wet fingers (can't get a precise image)",0,"Non-negative",20,134,"G0533","Train",4
+570,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO  @apple @itune}",0,"Non-negative",15,134,"G0252","Test",
+571,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO  @apple @itune}",0,"Non-negative",15,134,"G0252","Test",
+572,"@AHeaux @Apple guess you mr smart guy nstuff",0,"Non-negative",8,44,"G0534","Test",
+573,"#PenyeVatImetufikisha inakua wacwac kufikiria kama @Apple Inc.",0,"Non-negative",7,62,"G0535","Train",4
+574,"Counterpoint: @Xconomy The iPhone 5S and 5C: Everything Is Amazing and Nobody Is Happy - http://s.shr.lc/PJ5Yjp  via @Shareaholic @apple",0,"Non-negative",22,136,"G0536","Train",5
+575,"The new iPhone 5s ans 5c what do you think? @apple",0,"Non-negative",11,50,"G0537","Test",
+576,"Just installed the 10.8.5 system update. @apple new desktop UI looks like metro, but without tiles... pic.twitter.com/4CFP5Lk6HZ",0,"Non-negative",22,128,"G0538","Test",
+577,"What makes you :  )  Think about it! Then store & share it with the   :  ) fuel app (happy fuel) available @Apple App Store. #behappy",0,"Non-negative",21,133,"G0539","Test",
+578,"Facebook??????TOCOM presents??????????????????????????@Apple Store???????12??????????? http://fb.me/1S22IOrjT",0,"Non-negative",10,109,"G0540","Train",5
+579,"@Apple Nl Nieuws 'Apple gebruikt bewegingsprocessor in Maps': Apple heeft grote plannen met de bewegingsproces...  http://bit.ly/yh1pyu",0,"Non-negative",19,135,"G0541","Train",5
+580,"Who was Steve John? He was whose @Apple tempted every one!Who Was Tim Cook? He was who tried to cook #apple with copied recipies of of #Dell",0,"Non-negative",28,140,"G0542","Train",2
+581,"@xfrancesjoanna @crocs @apple",0,"Non-negative",3,29,"G0543","Train",2
+582,"@Tyga sell 1 million copies of #TheGoldAlbum to @Apple so us iPhone users can get it early like Jay Z did for MagnaCarta at @SamsungMobileUS",0,"Non-negative",25,140,"G0544","Test",
+583,"Me cago en tus muertos @apple",0,"Non-negative",6,29,"G0545","Test",
+584,"@Apple clarifies #TouchID storage details to calm potential #security fears #iPhone http://fb.me/T2AxA0TY",0,"Non-negative",15,105,"G0546","Train",5
+585,"@Don_1ZA @mishi_za @SamsungSA @Apple I don't care who regulates it. Fact remains their devices are sold here and they generate revenue....",0,"Non-negative",21,138,"G0547","Train",5
+586,"@benigeri Thanks Paul, given the commercial potential with for retail partners, I'm wondering why @apple didn't say more about iBeacon?",0,"Non-negative",20,135,"G0548","Train",1
+587,"i like having the most recent iphone no @apple stop",0,"Non-negative",10,51,"G0549","Train",4
+588,"@apple",0,"Non-negative",1,6,"G0314","Train",2
+589,"What the iPhone 5S tells us about @Apple and the Internet of Things http://buff.ly/1eM7I8r",0,"Non-negative",17,90,"G0550","Train",5
+590,"@Apple en diciembre tendre mi #Iphone 5s :D",0,"Non-negative",8,43,"G0551","Train",2
+591,"With #iPhones confirmed, what's next for @Apple? http://usat.ly/1eEbgcE  via @USATODAY",0,"Non-negative",13,86,"G0552","Train",5
+592,"I wonder why #Apple adds have to include white girl black guy? Maybe they feel white guys black wen don't buy I phones. @apple.com",0,"Non-negative",25,130,"G0553","Test",
+593,"@Apple @AyudaMovistarVe neither Movistar VE nor Apple! Who should do the unlocking of mi iphone4S? Help.",0,"Non-negative",16,104,"G0554","Test",
+594,"I'm at @Apple Store, Summit Mall (Fairlawn, OH) http://4sq.com/14GB9qw",0,"Non-negative",12,70,"G0555","Test",
+595,"Did @apple just make a wrong decision?  Well, no better and no worse in term of consumer-based innovation #imo",0,"Non-negative",20,110,"G0556","Train",3
+596,"@waathaaaaan @Apple",0,"Non-negative",2,19,"G0557","Test",
+597,"Another look at the @Apple Fingerprints feature.   What do you think? True or False pic.twitter.com/dBWtlY6Moh",0,"Non-negative",18,110,"G0558","Train",2
+598,"@AnalogDanny @Apple kms",0,"Non-negative",3,23,"G0559","Train",2
+599,"vai toma no cu @apple",0,"Non-negative",5,21,"G0560","Test",
+600,"What the iPhone 5S tells us about @Apple and the Internet of Things http://buff.ly/17Vo9vN",0,"Non-negative",17,90,"G0561","Train",4
+601,"#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune #IPOD GENERATION",0,"Non-negative",11,97,"G0226","Train",4
+602,"I'll admit I love my iphone but @apple will never get my fingerprint  NSA gets all the fingerprints of activists, I expect planted evidence.",0,"Non-negative",24,140,"G0562","Train",1
+603,"Sobre el #iPhone 5c http://ow.ly/oPyn7  @GeorgeOaks @manolo_e69 @lmuia @yatayoye @apple #tech",0,"Non-negative",14,93,"G0563","Train",4
+604,"Was at the @apple store today.. Guy next to me brought in iPad with cracked screen that he said he found in the... http://fb.me/2yCZjoTIh",0,"Non-negative",27,137,"G0564","Test",
+605,"Newsflash: @Burberry Collaborates with @apple for the Spring/Summer 2014 Show at #LFW http://ow.ly/oPZc5  http://fb.me/2RUs2JZnI",0,"Non-negative",21,128,"G0565","Train",5
+606,"@cherylcole @apple #iphone5c http://fb.me/2PMMKdYvh",0,"Non-negative",7,51,"G0566","Train",3
+607,"@Exhibit_K In fact, that should be the emoji for the action. HAA. We should write to @apple",0,"Non-negative",17,91,"G0567","Test",
+608,"There needs to be an emoji of someone in yoga pants @apple then I could truly describe my day with emojis",0,"Non-negative",21,105,"G0568","Train",4
+609,"@betehene @apple #ipad 'e yapilan yanlis bize yapilmistir...",0,"Non-negative",8,60,"G0569","Train",5
+610,"@KaitlinBongo @Apple Kaitlin -___-",0,"Non-negative",4,34,"G0570","Train",1
+611,"New @Apple Patent: #iPad Anti-Reflective Display    http://bit.ly/17Wle65",0,"Non-negative",11,73,"G0571","Train",2
+612,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune}",0,"Non-negative",15,133,"G0252","Test",
+613,"I'm at @Apple Store, Crocker Park (Westlake, OH) http://4sq.com/14RQsYb",0,"Non-negative",12,71,"G0572","Train",4
+614,"Seeking lower tax rate, @Airbnb follows @google and @apple in choosing Ireland as its European HQ |http://onforb.es/19RHH3K  #travel",0,"Non-negative",21,132,"G0573","Test",
+615,"@Apple's new @iPhone5c will be available to pre-order from Apple's online store on Friday, 13th of September.",0,"Non-negative",18,109,"G0574","Train",4
+616,"Hey @apple please add Internet connection status indicator on iOS 7 Wi-Fi settings panel. More granular signal strength meter be nice too.",0,"Non-negative",23,138,"G0575","Test",
+617,"@apple",0,"Non-negative",1,6,"G0314","Train",2
+618,"{#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune}",0,"Non-negative",15,133,"G0252","Test",
+619,"Plagiaat @apple ? pic.twitter.com/mHVCI5fSlE",0,"Non-negative",6,44,"G0576","Train",2
+620,"@apple para cuando la ota de ios7gm?? No me apetece hacer copia de seguridad",0,"Non-negative",14,76,"G0577","Train",3
+621,"Could @Apple & @PayPal announcements be game changers in the #mpayment landscape? #mcommerce #bluetooth @IR_Magazine http://bit.ly/18W3upH",0,"Non-negative",18,138,"G0578","Test",
+622,"""@JZFan: When are y'all gonna come out with the iJordans? @Apple @MichaelJordan""<stop this Q, don't you have night shift ir something",0,"Non-negative",22,133,"G0579","Train",2
+623,"WHY WHY WHY WHY WHY WHY WHY WHY WHY WHY  @Apple @itunesfestival",0,"Non-negative",12,63,"G0580","Train",1
+624,"Resumen de la keynote de @Apple en 8 GIFs claves: iOS 7 tiene fecha de lanzamiento, 18/09/2013 http://bit.ly/17t8zXo",0,"Non-negative",23,116,"G0581","Test",
+625,"We have something that YOU wish you had, called #BBM thats why #IChooseBlackBerry10 #BBM4ALL @BlackBerry @Apple @Google",0,"Non-negative",17,119,"G0582","Train",5
+626,".@CNNEE @Microsoft es una potencia imparable en el mundo del desarrollo. Ahora tb en hardware. @Apple es un subproducto con aires de mimo.",0,"Non-negative",23,138,"G0583","Train",1
+627,"@Mr_EasyRyder @The_1nd_Only365 @Apple yu kno issie slow Collin lmaoo",0,"Non-negative",9,68,"G0584","Train",5
+628,"@windowsphone You sure were quick to take down those videos blatantly calling out @Apple that were done in poor taste and quality.",0,"Non-negative",22,130,"G0585","Train",3
+629,"@BostonReid @jasonreiner @apple lol",0,"Non-negative",4,35,"G0586","Train",3
+630,"Yo @apple .... We need a boxing glove emoji",0,"Non-negative",8,43,"G0587","Train",4
+631,"@beyonce @apple ??",0,"Non-negative",2,18,"G0588","Test",
+632,"Make a stop sign emoji @apple",0,"Non-negative",6,29,"G0589","Test",
+633,"Exijo mi dinero de vuelta @apple",0,"Non-negative",6,32,"G0590","Test",
+634,"Php, katanya low cost??? @apple",0,"Non-negative",5,31,"G0591","Train",2
+635,"Why doesn't my iPod have dinosaur emojis @apple",0,"Non-negative",8,47,"G0592","Train",2
+636,"@apple why",0,"Non-negative",2,10,"G0593","Test",
+637,"C #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",0,"Non-negative",10,82,"G0229","Test",
+638,"If @apple's new #iphone5c case reminds you of Crocs, sorry, you're a freaking retard.",0,"Non-negative",14,85,"G0594","Train",3
+639,"When is @apple going to create an upgrade were we can un-send text messages",0,"Non-negative",15,75,"G0595","Train",1
+640,"@Apple #iPhone5C e #iPhone5S: i prezzi in Germania http://shar.es/iYsW0  via @TechstationIT",0,"Non-negative",14,91,"G0596","Train",2
+641,"It's important that Apple not become the developer for the world. We need people to invent their own stuff."" - Tim Cook CEO of @Apple",-0.2,"Non-negative",24,133,"G0597","Test",
+642,"@APPLE @GOOGLE #CHROME - #TEST #TEST #TEST - #iPad (Retina) #Chrome REALLY #UGLY PAGE RENDERING LUGGIES pic.twitter.com/LH1K8R7tzU",-0.2,"Non-negative",18,130,"G0598","Test",
+643,"@fulltimebro @Apple #Hip 1/10",-0.2,"Non-negative",5,29,"G0599","Train",5
+644,"@Microsoft getting #desperate willing to pay you $200  to trade your @apple ipads for tablets. #really? @venturebeat http://bit.ly/18XPNXl",-0.2,"Non-negative",21,138,"G0600","Train",4
+645,"@Google 's laughing at @Apple and I am laughing at what was left of my love for @Chrome #stinks",-0.2,"Non-negative",19,95,"G0601","Train",2
+646,"@Twohat007 @Apple  ppl will buy it BC lodes of ppl like it (I don't) but most of the ppl in the wold do so it will sell but don't know y",-0.2,"Non-negative",31,136,"G0602","Test",
+647,"@battalalgoos @apple",-0.2,"Non-negative",2,20,"G0481","Train",5
+648,"A harder look at @Apple's #iPhone 5S security scanner, which allows the user's fingerprint to become the password http://ow.ly/oN4UB",-0.2,"Non-negative",22,132,"G0603","Test",
+649,"We need emergency battery @Apple",-0.2,"Non-negative",5,32,"G0604","Train",5
+650,"I need to somehow keep headphones attached to my phone at all times. @apple",-0.2,"Non-negative",14,75,"G0605","Train",5
+651,"So the @apple genius dude left me because my laptop was loading too slow.",-0.2,"Non-negative",14,73,"G0606","Test",
+652,".@Apple VP Marketing: Be quiet, photogs, and let #iPhone do #photography for you. http://ht.ly/oPtNw  Condescension, anyone?",-0.2,"Non-negative",19,124,"G0607","Train",5
+653,"Dear @Apple    im sure im not the only one that types ""nerd"" so lets stop putting a red line under it.    Thanks,  Diego??",-0.2,"Non-negative",23,122,"G0608","Train",4
+654,"@Apple???????? ????????????????????????????????!",-0.2,"Non-negative",1,48,"G0609","Train",2
+655,"@DroClicquot @Apple neither am I!! #soannoying",-0.2,"Non-negative",6,46,"G0610","Test",
+656,".@APPLE Pls get #Safari reading list in cloud!",-0.2,"Non-negative",8,46,"G0611","Train",4
+657,"iPhone 5C battery life is being promoted as 10 days stand by time. Lol, I'm sure I wont need to charge my phone for 10 days @Apple",-0.2,"Non-negative",27,130,"G0612","Train",4
+658,"Why is #deathmatch not included in the auto-text on the #iphone? Huh @Apple? No gamers on your auto-text dev team?",-0.2,"Non-negative",22,114,"G0613","Train",1
+659,"Fantastic new phone concept from @davehakkens; this is the kind of thing @apple should have come up with http://thndr.it/14IFdTv",-0.2,"Non-negative",22,128,"G0614","Test",
+660,"Argh! No puedo entrar a mi iMac @AppStore @Apple",-0.2,"Non-negative",9,48,"G0615","Train",1
+661,"@Apple i need a cholula emoji stat.",-0.2,"Non-negative",7,35,"G0616","Train",5
+662,"@florinNitulescu @nokia is really taking off @apple  #HelpTheFellow ;)",-0.2,"Non-negative",8,70,"G0617","Test",
+663,"@nitoTV I wish @Apple could change or allow us to change background color from black to others, on AppleTV 2 and 3",-0.2,"Non-negative",22,114,"G0618","Test",
+664,"So I tried to preorder iphone5s last night but couldn't, I'm guessing they're sold out already?! @VerizonWireless @apple",-0.2,"Non-negative",18,120,"G0619","Test",
+665,"Anybody know what's going on with my iPhone 5?! @apple #iphone5 pic.twitter.com/qgM8gDrwfE",-0.2,"Non-negative",15,90,"G0620","Train",1
+666,"No me gusta la letra C, lo siento tontos @Apple",-0.2,"Non-negative",10,47,"G0621","Test",
+667,"@Apple If you release a thumbprint protected password autofill feature, thumb theft will become the evening news.",-0.2,"Non-negative",17,113,"G0622","Train",5
+668,"The new #iPhone is out! Lets go buy a #Samsung #Galaxy!   @BridgetCarey @CNET @Apple @BrianTong",-0.2,"Non-negative",15,95,"G0623","Train",2
+669,"@DarrenSproat @nokia @Apple Yeah. But by now Samsung has ""pyrited"" it.",-0.2,"Non-negative",11,70,"G0624","Train",5
+670,"make your iphones waterproof @apple",-0.2,"Non-negative",5,35,"G0625","Train",3
+671,"I love my Apple TV but I think @netflix and @apple need to fix Apple TV and get autoplay... This process is so annoying",-0.2,"Non-negative",24,119,"G0626","Train",1
+672,"Lol RT @thepartycow: Well, well. @motorola using @twitter to fire back @apple. In other news go @adambain!!! pic.twitter.com/nnk3VWQaLU",-0.2,"Non-negative",21,135,"G0627","Test",
+673,"@Apple ??",-0.2,"Non-negative",1,9,"G0628","Train",5
+674,"@ybarra214amy WELL IT'S NOT MY FAULT @apple DOESNT HAVE A PAL EMOJI!!!",-0.2,"Non-negative",12,70,"G0629","Train",4
+675,"How do you get a icon that you accidentally deleted off your phone? #calendar #teamiphone @apple @iphone #apple #iphone",-0.2,"Non-negative",19,119,"G0630","Train",3
+676,"Time to short @Apple? pic.twitter.com/DXuTJk5Evo",-0.2,"Non-negative",8,48,"G0631","Train",3
+677,"@SagarKamesh @Apple I wasn't hurt at all.",-0.2,"Non-negative",7,41,"G0632","Train",4
+678,"5s manita? RT @MizBuchitos Mi banca rota es culpa de @Apple :(",-0.2,"Non-negative",11,62,"G0633","Test",
+679,"On hold with @Apple, they're playing ""I Remember"" by @deadmau5.. Yeah don't transfer my call yet, I can wait for this song to finish! ? #tbt",-0.2,"Non-negative",25,140,"G0634","Train",4
+680,"@windowsphone THROWIN SHADE @apple",-0.2,"Non-negative",4,34,"G0635","Train",4
+681,"Why won't @apple release the ios7 for my phone already. I really want to see the difference in person.",-0.2,"Non-negative",19,102,"G0636","Train",5
+682,"@7evenStarz @Apple you have made no statement about the female condom.",-0.2,"Non-negative",11,70,"G0637","Train",2
+683,"China: @Apple no convence http://cort.as/5oXn",-0.2,"Non-negative",8,45,"G0638","Train",4
+684,"Will @apple help me fix my screen bc it doesn't work at all. I only dropped it and didn't work anymore, but i have no cracks on the screen",-0.2,"Non-negative",29,138,"G0639","Train",1
+685,"@apple @itunes y'all need to add that music que to the iPhones in iOS 7",-0.2,"Non-negative",15,71,"G0640","Train",5
+686,"When are y'all gonna come out with the iJordans? @Apple @MichaelJordan",-0.2,"Non-negative",11,70,"G0641","Train",2
+687,"At the @Apple store finally getting a new phone....it's been real 4s, but you just had to crack!",-0.2,"Non-negative",19,96,"G0642","Train",2
+688,"i need a middle finger emoji @apple mAKE ONE",-0.2,"Non-negative",9,44,"G0643","Train",2
+689,"Why y'all jerks not puttin the 5s on presale @apple ?!",-0.2,"Non-negative",10,54,"G0644","Train",3
+690,".@Apple discontinues Cards app and printing service, recommends using #iPhoto instead. http://ht.ly/oPzqp",-0.2,"Non-negative",15,105,"G0645","Train",5
+691,"With iBeacon, @Apple is going to dump on NFC and embrace the internet of things: http://goo.gl/PZQZsQ",-0.2,"Non-negative",19,101,"G0646","Test",
+692,"Why does my phone tell me I work today @apple",-0.2,"Non-negative",10,45,"G0647","Train",4
+693,"#Nefarious @Apple says don't sweat it The data isn't stored on their servers or in the cloud but on the phone itself    http://bit.ly/1bgRunD",-0.2,"Non-negative",26,141,"G0648","Test",
+694,"thanks @apple. second charger this week. pic.twitter.com/cXbjgFjiAy",-0.2,"Non-negative",10,67,"G0649","Test",
+695,"@iPhoneTeam I'm moving to #Japan !! #TeamiPhone #TeamApple @apple",-0.2,"Non-negative",8,65,"G0650","Train",3
+696,"How Wal-Mart's #IPhone Discount Defeated Apple's Price Controls | @Walmart @Apple | http://ow.ly/oQLkj",-0.2,"Non-negative",15,102,"G0651","Train",3
+697,"All I wanted was waterproof and a front flash @apple ??",-0.2,"Non-negative",10,55,"G0652","Train",4
+698,"@IvanKostynyk @verge @Apple There was so much leakage prior to the event that the release didn't bring much new information.",-0.2,"Non-negative",20,124,"G0653","Train",5
+699,"@TarekAlaya @BlackBerry @Apple @google our simple dualcores makes pieces of iPhone 5 in benchmarks and beats a lot of quadcores",-0.2,"Non-negative",20,127,"G0654","Train",1
+700,"OS X 10.8.5 indirilmeye sunulmus @apple",-0.2,"Non-negative",8,39,"G0655","Train",5
+701,".@Apple If you don't send me the gold iPhone 5S for free I will kill my mom. pic.twitter.com/hACMrMS5I1",-0.2,"Non-negative",21,103,"G0656","Train",4
+702,"Lmao i hate u RT @JZFan: When are y'all gonna come out with the iJordans? @Apple @MichaelJordan",-0.2,"Non-negative",17,95,"G0657","Test",
+703,"The @Apple home page is light green advertising a plastic #iPhone5C -- the terrorists truly have won.",-0.2,"Non-negative",16,101,"G0658","Test",
+704,"#iOS #iOS7 #Apple @AppStore @applenws @apple #apple #jonyive @jonyive #uglyapps #ugly #fixed pic.twitter.com/Es1LN0abGC",-0.2,"Non-negative",16,119,"G0659","Train",5
+705,"@Apple can't trick @Speck. #SocialParty2013 http://ow.ly/oN9uO",-0.2,"Non-negative",9,62,"G0660","Test",
+706,"Hola bby, eres sensual @apple.",-0.2,"Non-negative",5,30,"G0661","Train",3
+707,"@MobileKeverett You just wait. It will be immediately sold out when it's released. @Apple",-0.2,"Non-negative",14,89,"G0662","Train",3
+708,"I want the GOLD ONE!! I wonder if they'll interchange my black iPhone 5 for it. It's a year old you greedy muthafreakers! @apple ??",-0.2,"Non-negative",24,131,"G0663","Test",
+709,"Please tell me @apple created a option to get out of a group message. #iphone5s",-0.2,"Non-negative",15,79,"G0664","Train",2
+710,"This isn't just about a nice to have. PwC on why @Apple @Facebook 95 other global corps should disclose emisions http://bit.ly/18Xc8Dk",-0.2,"Non-negative",24,134,"G0665","Test",
+711,"Psst, @apple, please let us customize icons for groups of apps on our iOS devices",-0.2,"Non-negative",15,81,"G0666","Test",
+712,"Create sturdier cords @apple",-0.2,"Non-negative",4,28,"G0667","Train",5
+713,"@mishi_za @natz0711 @SamsungSA perfect time to move to @Apple they don't seem to care about you",-0.2,"Non-negative",16,95,"G0668","Train",2
+714,"So @apple when was raining at 4 meant to say pouring at 1",-0.2,"Non-negative",13,57,"G0669","Train",5
+715,"@Vada_YDG @apple can u make a middle finger emoji",-0.2,"Non-negative",9,49,"G0670","Train",3
+716,"@ibogost @TheAtlanticTECH @apple The #iPhone5S is #JonyIves banging those ""champfered edges"" like they were cowbells.",-0.2,"Non-negative",15,117,"G0671","Test",
+717,"Argh la espera ha sido eterna >< quiero ya el nuevo macbook pro 2013 @apple",-0.2,"Non-negative",14,75,"G0672","Test",
+718,"@GuardianSustBiz @CDP @Apple our data addictions mean huge carbon emission.",-0.2,"Non-negative",10,75,"G0673","Test",
+719,"Hey @apple #iOS7 #iOS Why go flat, then use a 3D parallax effect on the homescreen? #needdepth #fixcontrast",-0.2,"Non-negative",18,107,"G0674","Train",1
+720,"@annieftmccann @Apple darn she @ em and erthing",-0.2,"Non-negative",7,47,"G0675","Train",4
+721,"Japoneses acampan afuera de la tienda de @Apple en #Tokio, para ser  comprar los nuevos iPhone 5S y el 5C pic.twitter.com/0xUPoJfQ3z",-0.2,"Non-negative",24,132,"G0676","Train",4
+722,"1% = 10%. I went to bed and woke up the next morning and my phone was still on 1%. @apple",-0.2,"Non-negative",20,89,"G0677","Train",3
+723,"@JZFan @Apple @michaeljordan true! Ppl would lose all act right if that were to happen. Lmao",-0.2,"Non-negative",16,92,"G0678","Train",4
+724,"#iPhone5S @apple Activist Post: Unmasking the Real Steve Jobs http://po.st/f06pN5  via @po_st",-0.2,"Non-negative",15,93,"G0679","Train",5
+725,"@Samsung & @Apple , we need phones with an endless battery life.",-0.2,"Non-negative",10,64,"G0680","Test",
+726,"Wishing @Apple had released a plastic backed 5s.  For obvious reasons...of course. http://sdrv.ms/163bRNs",-0.2,"Non-negative",17,105,"G0681","Train",5
+727,"It's weird and a little #upsetting that @TheAppleInc doesn't have @Apple as its handle.",-0.2,"Non-negative",14,87,"G0682","Test",
+728,"@highsnobiety @Apple this is so Nokia Lumia, it's sick!",-0.2,"Non-negative",9,55,"G0683","Train",2
+729,"C #IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune",-0.2,"Non-negative",10,82,"G0229","Test",
+730,"@apple @AyudaMovistarVe apple m mando al operador local para solicitar liberacion de mi iphone4s. Apple said that Movistar VE should do it",-0.2,"Non-negative",22,138,"G0684","Train",1
+731,"Ha! @bdwallace ""@thepartycow Well, well. @motorola using @twitter to fire back @apple. In other news go @adambain! pic.twitter.com/C6mGAMRQMI""",-0.2,"Non-negative",21,142,"G0685","Train",3
+732,"@highlyHIGHtori @Apple nah they didn't lie,they don't want you using it... It's a word tho",-0.2,"Non-negative",16,90,"G0686","Test",
+733,"#IPODPLAYERPROMO #IPOD #IPAD #ITUNES #APPLE #PROMO#IPODPLAYERPROMO @apple @itune #IPOD GENERATION",-0.2,"Non-negative",11,97,"G0226","Train",4
+734,"Can @Apple just buy IHOP already & turn it into a three-legged race store where nothing is as it seems?",-0.2,"Non-negative",20,103,"G0687","Train",1
+735,"Really wishing @apple would offer me $200 for my IPad 1. Early adopters should be taken care of too!",-0.2,"Non-negative",19,100,"G0688","Train",5
+736,"@apple #iOS7 need to have more Filters to the camera , or remove 2 of the 3 black & white filters .. pic.twitter.com/Z05B3SaPoY",-0.2,"Non-negative",23,127,"G0689","Train",1
+737,"Quelqu'un peut-il expliquer a apple ce qu'est le ""low cost"" !! @Apple",-0.2,"Non-negative",12,69,"G0690","Train",2
+738,".@Apple discontinues Cards app and printing service, recommends using #iPhoto instead. http://ht.ly/oPzpn",-0.2,"Non-negative",15,105,"G0691","Train",1
+739,"These days, @Apple is more like a fashion label than an electronics company http://qz.com/123930  via @qz",-0.2,"Non-negative",19,105,"G0692","Train",2
+740,"Well taught alumna?RT @mchoto Curious re @Apple MKT dept thought process. Really dont get 5c. Same 5, only $100 less. No new mkt share.",-0.2,"Non-negative",25,135,"G0693","Train",2
+741,"???????????? RT @kemalnads: JazzyJeff @Apple what the...",-0.2,"Non-negative",6,56,"G0694","Train",4
+742,"http://thndr.it/14IFdTv  #phonebloks   @samsung @apple",-0.2,"Non-negative",7,54,"G0695","Train",3
+743,"@jonjonnyp @Apple You will have to queue up in person with the rest of the normals & uglies to get the 5s.",-0.2,"Non-negative",21,106,"G0696","Test",
+744,"Ha @thepartycow: Well, well. @motorola using @twitter to fire back @apple. In other news go @adambain!!! pic.twitter.com/MH4QF0dAM0",-0.2,"Non-negative",20,131,"G0697","Train",1
+745,"Watched someone give a presentation this morning on their @Apple iPad only to have their unlock pw key presses be illuminated on screen.",-0.2,"Non-negative",23,136,"G0698","Test",
+746,"Yo @Apple where is the update to allow u to access your call history while on the phone?!",-0.2,"Non-negative",18,89,"G0699","Train",1
+747,"It's about time that @apple released 0.7.5",-0.2,"Non-negative",9,42,"G0700","Train",3
+748,"Silly @Microsoft. Making fun of @apple won't sell more products. It makes you look desperate.  Desperate is a bad strategy.",-0.2,"Non-negative",20,123,"G0701","Train",1
+749,"@Apple and @BarackObama - laugh now but think about it pic.twitter.com/om0lZDgIRs http://nblo.gs/P1hLe",-0.2,"Non-negative",17,102,"G0702","Train",3
+750,"@apple wheres? pic.twitter.com/dNxOECPQ3T",-0.2,"Non-negative",6,41,"G0703","Train",5
+751,"@dave1010 @nsa @Apple iphone5c is ready to receive your biometrics , Sir",-0.2,"Non-negative",11,72,"G0704","Train",5
+752,"#RT      This is why #IChooseBlackBerry10     http://bit.ly/17sKeRJ     #iPhone5S  #iPadMini  @JimmyKimmel  #BB10  @BlackBerry   #QNX  #Z10  @Apple  #LOL",-0.2,"Non-negative",18,153,"G0705","Train",2
+753,"Since @Apple teases us with the phone weeks before you can buy it; can I do the same with my payment for the phone?",-0.2,"Non-negative",24,115,"G0706","Test",
+754,"Talked to @apple today, looks like another week until I get my computer back :(",-0.2,"Non-negative",14,79,"G0707","Train",2
+755,"Menos mal que compre bitcoins en lugar de acciones de @Apple, lol",-0.2,"Non-negative",12,65,"G0708","Train",3
+756,"@apple care protection is onzin voor veel geld bij @ivizi_apr +macbook gekocht nu harde schijf kapot maar geen garantie door deukjes #fail",-0.2,"Non-negative",22,138,"G0709","Test",
+757,". @Apple Doubles Down On An Incredibly Risky #Business #Strategy http://ow.ly/oMtWZ",-0.2,"Non-negative",13,83,"G0710","Test",
+758,".@Apple discontinues Cards app and printing service, recommends using #iPhoto instead. http://ht.ly/oPzpS",-0.2,"Non-negative",15,105,"G0711","Test",
+759,"? ????? #iPhone5S @apple ????? ???????? ?? ?????? ?????? ???? ?? ? ????????? ???????... go NSA ??????",-0.2,"Non-negative",4,101,"G0712","Test",
+760,"Banned #iPhone 5S Promo @apple  http://youtu.be/fzG4BcaK064",-0.2,"Non-negative",9,59,"G0713","Train",1
+761,"@apple and @verizon wireless need to figure out this iPhone roll out and take care of business",-0.2,"Non-negative",17,94,"G0714","Train",2
+762,"Now I'm worried about Gmail tabs - the iPhone 5s/c email announcement from @Apple landed in my Updates tab #gmailapocalypse",-0.2,"Non-negative",20,123,"G0715","Train",4
+763,"@Apple non-authorized Apple guy replaced my ipad wifi antenna for $50 while I had lunch. #asia #genius",-0.2,"Non-negative",18,102,"G0716","Train",2
+764,"@Apple a lot of people have said the iPhone 5S/5C did not contain any major innovations, maybe you need to adjust to their shallowness...",-0.2,"Non-negative",25,137,"G0717","Train",2
+765,"In with the new but how the heck do I switch it on? Destructions don't say #help @apple pic.twitter.com/Epn891EAk7",-0.2,"Non-negative",22,114,"G0718","Train",2
+766,"@MuldoonPatrick @AppStore @Apple @AppleTweets Must be time to switch to @AvidProTools I've never had a problem with @AvidProTools Cust Serv.",-0.2,"Non-negative",20,140,"G0719","Train",4
+767,"I want @microsoft, @google, @apple, and @facebook to stop taking cheap potshots at each other. Just tell us why *your own* product is good.",-0.2,"Non-negative",24,139,"G0720","Train",1
+768,":-) ""Turns out that 'c' in Apple's iPhone 5c doesn't stand for 'cheaper"" @apple #iphone  http://lnkd.in/bMWsyRR",-0.4,"Non-negative",18,111,"G0721","Train",5
+769,"It's 2013 why can't I highlight text and un-capitalize it @apple like what are you guys even doing?",-0.4,"Non-negative",19,99,"G0722","Test",
+770,"@apple where tf is my update ?",-0.4,"Non-negative",6,30,"G0723","Train",1
+771,"@Apple should have saved #iOS7's reveal to go with the phones.",-0.4,"Non-negative",11,62,"G0724","Train",5
+772,"@Apple: And, you all're standing a really really good chance of a lawsuit, unless you do my best friend right.  That's all that there is.",-0.4,"Non-negative",25,137,"G0725","Train",4
+773,"@MattHouse15 @Apple What They haven't came out with iOS7 yet ill never know",-0.4,"Non-negative",13,75,"G0726","Test",
+774,"@Apple why is 16 gigs of storage even considered sufficient.",-0.4,"Non-negative",10,60,"G0727","Test",
+775,"I'm pretty sure @Apple purchased Nokia's old ring tones from MS for iOS 7. #lame #2002 #8bitsound",-0.4,"Non-negative",17,97,"G0728","Test",
+776,"@natz0711 @mishi_za @SamsungSA @Apple infrastructure not quite there yet",-0.4,"Non-negative",9,72,"G0729","Train",2
+777,"Seriously, @Apple - I carry two devices. #iPhone and #Walkman. You do FM on the nano, and your iPhone chips support FM. Just make it happen.",-0.4,"Non-negative",25,140,"G0730","Train",5
+778,"@JoshAnderson09 @apple #iTards",-0.4,"Non-negative",3,30,"G0731","Train",1
+779,"I have 0 storage left so I get her any texts or send any texts k thank @apple",-0.4,"Non-negative",18,77,"G0732","Train",5
+780,"@apple what about #BBM4ALL ?? Why haven't you approved the app on iOS yet?",-0.4,"Non-negative",13,74,"G0733","Train",1
+781,".@Apple VP Marketing: Be quiet, photogs, and let #iPhone do #photography for you. http://ht.ly/oPtOD  Condescension, anyone?",-0.4,"Non-negative",19,124,"G0734","Train",3
+782,"Phone autocorrects five to fivefifths. Thanks @Apple I'm outchea",-0.4,"Non-negative",9,64,"G0735","Test",
+783,"Almost half a grand for an @Apple iPhone 5(c)heap is a bit steep.",-0.4,"Non-negative",15,65,"G0736","Train",4
+784,"THIS PHONE OMFG.    @apple ima need you to get it together.",-0.4,"Non-negative",11,59,"G0737","Train",3
+785,"But really, why am I looking at the video about the iphone 5s? It's not like I can afford it. *logs off @apple website*",-0.4,"Non-negative",24,119,"G0738","Test",
+786,"@Tom_fairclough9 @Apple or last longer than an hour when you actually use it. Like your supposed to?",-0.4,"Non-negative",17,100,"G0739","Train",3
+787,"@Goddessvicky If only Jarvis could replace Siri. Think about it @Apple",-0.4,"Non-negative",11,70,"G0740","Train",3
+788,"@fulltimebro @Apple ohhhhhh you need this new phone or you will die!!!!!!!",-0.4,"Non-negative",12,74,"G0741","Train",4
+789,"I'm happy that after a year of lies @apple has finally called the ""White"" iPhone what it really is .. Silver",-0.4,"Non-negative",20,108,"G0742","Train",3
+790,".@Apple discontinues Cards app and printing service, recommends using #iPhoto instead. http://ht.ly/oPzo9",-0.4,"Non-negative",15,105,"G0743","Train",3
+791,"@Apple needs to get on the @UVVU bandwagon - all these new movies are coming out without #iTunes redemption codes (sad)!",-0.4,"Non-negative",20,120,"G0744","Test",
+792,"my ipod cracked hAlp @apple",-0.4,"Non-negative",5,27,"G0745","Train",1
+793,"C'mon @apple, you can do better! pic.twitter.com/zrJCO2LeJn",-0.4,"Non-negative",10,59,"G0746","Test",
+794,"@apple #apple alleen kapotte batterij vervangen, telefoon al twee weken kwijt, bad service :(",-0.4,"Non-negative",13,93,"G0747","Test",
+795,"@Google #Nexus4 $199 w/o contract. @Apple #iPhone 5c $549 w/o contract. There's ""premium"" and there's ""YIKES!"" http://shar.es/ijR3q",-0.4,"Non-negative",22,131,"G0748","Train",1
+796,"u should make better chargers @apple",-0.4,"Non-negative",6,36,"G0749","Train",4
+797,"Siri is being mean to me @apple pic.twitter.com/8c6IdlywTc",-0.4,"Non-negative",11,58,"G0750","Train",4
+798,"What @Om Malik likes and doesn't like about the new @Apple iPhones http://buff.ly/1eGmopu",-0.4,"Non-negative",16,89,"G0187","Train",2
+799,"Well, well. @motorola using @twitter to fire back @apple. In other news go @adambain!!! pic.twitter.com/75hRORixpc",-0.4,"Non-negative",18,114,"G0751","Train",3
+800,"Telcos are the worst consumer companies in the U.S. They make Apple look like a childrens show lol. @millerjr99 @Apple",-0.4,"Non-negative",21,118,"G0752","Test",
+801,"@apple hurry up with ios7 fs",-0.4,"Non-negative",6,28,"G0753","Train",3
+802,"one in Katy too smh @apple",-0.4,"Non-negative",6,26,"G0754","Train",1
+803,"I wonder how come @Apple takes 10 days to UNsubscribe you from EMs when they can JOIN you to an e-mail list in milliseconds... :-P",-0.4,"Non-negative",26,130,"G0755","Test",
+804,"I don't think @Apple will be linking to this, guys!  RT @PopSci: Infographic! Should you buy a new iPhone? http://pops.ci/14MhGof",-0.4,"Non-negative",23,129,"G0756","Test",
+805,"customer service? 2nd day trying to get a new phone and staff is rude + blows through appt times. Time to switch from @apple #apple #soho",-0.4,"Non-negative",25,137,"G0757","Train",4
+806,"@avoninspire @Apple omg same.",-0.4,"Non-negative",4,29,"G0758","Train",2
+807,"Since yall stopped sellin the iPhone 5 they should lower the prices on it so I can pay it off quicker and get the iPhone 5s @apple",-0.4,"Non-negative",27,130,"G0759","Train",5
+808,"@DGDtheband is like @apple they're driving up the demand for their album by only releasing one song.",-0.4,"Non-negative",17,100,"G0760","Train",1
+809,"Waay too many people waiting for #AppleCare, in my @Apple era this would not have been acceptable #Commodity pic.twitter.com/hgzYTEx3ya",-0.4,"Non-negative",22,135,"G0761","Test",
+810,"Why does @Apple want your finger prints? @NSA",-0.4,"Non-negative",8,45,"G0762","Train",2
+811,"@jeanettehayes @Apple the company is literally not the same. at all.",-0.4,"Non-negative",11,68,"G0763","Train",2
+812,"@1JazzyJeff @Apple what the...",-0.4,"Non-negative",4,30,"G0764","Test",
+813,"Darn why isn't there a middle finger emoji yet....it's needed!!!! not these!! ??????????????????????????????????????? @apple",-0.4,"Non-negative",14,124,"G0765","Train",2
+814,"Ok the iPhone 5C looks weird and is very different from the previous Apple Products #Apple @Apple",-0.4,"Non-negative",17,97,"G0766","Test",
+815,"Yo smart butt always tryna correct me when I know wtf I put but don't have them reddots under ""ain't"" & ain't AIN'T EVEN A WORD @apple",-0.4,"Non-negative",26,134,"G0767","Test",
+816,".@Apple discontinues Cards app and printing service, recommends using #iPhoto instead. http://ht.ly/oPzms",-0.4,"Non-negative",15,105,"G0768","Test",
+817,"@Apple YH News Apple Stock Falls as Analysts Boo iPhone 5C Pricing: Apple stock (NASDAQ: AAPL) is in a near fr...  http://bit.ly/yh1pyu",-0.4,"Non-negative",25,135,"G0769","Test",
+818,"Desaparecido el iPhone 5 de la Web de Apple (Descontinuado) AH OK!, y el 4S sigue en venta! que increible son esta gente de @apple",-0.4,"Non-negative",25,130,"G0770","Train",2
+819,"@mog_sharif @DougRTequan @Android @Apple @Apples @Microsoft #Everybody now likes Android.",-0.4,"Non-negative",10,89,"G0771","Train",4
+820,"@GuardianSustBiz @Apple @facebook @amazon #notgoodenough #CSR @Dr_Lara_Zib",-0.4,"Non-negative",7,74,"G0772","Train",5
+821,".@Apple VP Marketing: Be quiet, photogs, and let #iPhone do #photography for you. http://ht.ly/oPtMg  Condescension, anyone?",-0.4,"Non-negative",19,124,"G0773","Test",
+822,"I cannot change the server seed or gamemode or whitelist until @apple  Approves MCPE 0.7.5 for iOS",-0.4,"Non-negative",19,98,"G0774","Test",
+823,"@yld_thng @Apple what I thought pre-orders started today? Website lied?",-0.4,"Non-negative",11,71,"G0775","Test",
+824,"by discontinuing #iphone5, @apple undercut ppl who wanted 2 get 1 once its $ drops. now, they have 2 get #iphone5C or new 5S. + or - sale ??",-0.4,"Non-negative",25,140,"G0776","Train",2
+825,"If you could make chargers that don't rip in 5 days, that'd be great. @apple",-0.4,"Non-negative",15,76,"G0777","Train",3
+826,"""@Apple didn't comment on wether the #NSA was involved in the development of Touch ID or if it has access to the encrypted data stored...""",-0.4,"Non-negative",25,138,"G0778","Train",4
+827,"Has @Apple lost it?  The latest product announces are evolutionary, not revolutionary.  New @Android are looking good....Time to switch?",-0.4,"Non-negative",20,136,"G0779","Train",3
+828,"@Liberationtech @Apple @TriBizTech  disaster to make biometric ID the #1 selling point of iPhone in a post #Snowden and @ggreenwald world",-0.4,"Non-negative",21,137,"G0780","Train",3
+829,"@ETGoldNews  @Apple Apple announces a gold iPhone and the price of gold drops.",-0.4,"Non-negative",13,78,"G0781","Train",4
+830,"@howswelegant @Apple @bubblemania @laurenjessa what. The. F. & what happened to your phone?!?!??",-0.4,"Non-negative",12,96,"G0782","Train",2
+831,"Why ain't I getting my email notifications @apple",-0.4,"Non-negative",8,49,"G0783","Train",2
+832,"@apple: love your products, hate inefficiencies of Genius Bar; why make an apt when I still need to wait 30mins?! http://4sq.com/1eOIu9d",-0.4,"Non-negative",24,136,"G0784","Test",
+833,"Hello @apple is your new iPhone going scratch every time you touch and crash when you get a few messages?",-0.4,"Non-negative",20,105,"G0785","Test",
+834,"Aiming at high end with iPhones is classic @Apple http://usat.ly/19OfIC1  via @USATODAY",-0.4,"Non-negative",15,87,"G0786","Train",2
+835,"Mi banca rota es culpa de @Apple :(",-0.4,"Non-negative",7,35,"G0787","Train",1
+836,"#iphone5s rs 6000 in #usa but 40000 in india why?? @appletweets @apple #iphone #apple #rip #india #rupeefalling",-0.4,"Non-negative",17,111,"G0788","Train",2
+837,"I'm in agreement with Alaric here. Why isn't NFC in the iPhone? #iPhone @Apple @Polar_Moment http://lnkd.in/bnCWBJ3",-0.4,"Non-negative",19,115,"G0789","Test",
+838,"My iPhone cracked @apple when the new ones coming out",-0.4,"Non-negative",10,53,"G0790","Train",1
+839,".@Apple VP Marketing: Be quiet, photogs, and let #iPhone do #photography for you. http://ht.ly/oPtJB  Condescension, anyone?",-0.4,"Non-negative",19,124,"G0791","Train",2
+840,"@apple why is the 5s $199 in the US & $719 in canada .. ?",-0.4,"Non-negative",12,57,"G0792","Test",
+841,"My iphone4 has so many broken features. Basic operation is Difficult. Cannot wait til sept 20 to get a new phone @apple #FirstWorldProblems",-0.4,"Non-negative",23,139,"G0793","Train",5
+842,".@Apple VP Marketing: Be quiet, photogs, and let #iPhone do #photography for you. http://ht.ly/oPtEr  Condescension, anyone?",-0.4,"Non-negative",19,124,"G0794","Train",5
+843,"??13???????@apple store ?? ???????????????????????????????????????????????????????",-0.4,"Non-negative",3,82,"G0795","Train",3
+844,"@Punk240z @Apple how come you aren't also defending the female condom?",-0.4,"Non-negative",11,70,"G0796","Train",5
+845,"@PGAFFII @Apple yes. My phone has been acting strange since Tuesday.",-0.4,"Non-negative",11,68,"G0797","Train",4
+846,"@Apple missed KEY security opps w/ fingerprint scanner, eg scanning/sending prints of #iPhone thieves = theft deterrent & recovery aid. cc",-0.4,"Non-negative",20,138,"G0798","Train",5
+847,"Sept. 13 SBD Global: Sunderland (@SAFCofficial) signs deal with Tanzania; @CTH sues @Apple over EPL mobile apps. http://bddy.me/14PXI6Q",-0.4,"Non-negative",21,135,"G0799","Test",
+848,"I really wished that @Apple let you preorder the iPhone5s!! I don't want to what to the 20th!!! That's soooo far away ??",-0.4,"Non-negative",22,120,"G0800","Test",
+849,"Banned #iPhone 5C Promo @apple  http://youtu.be/dU0Q_Ahcb1s",-0.4,"Non-negative",9,59,"G0801","Train",3
+850,"@RichP nope i do not get it @appledevcenter @apple",-0.4,"Non-negative",9,50,"G0802","Train",5
+851,"So is it true the camera on your @apple #imac never turns off and is always watching you? #privacy",-0.4,"Non-negative",19,98,"G0803","Train",4
+852,"oh i didn't realize it's only the 5c that's presale tomorrow. boo @apple",-0.6,"Non-negative",13,72,"G0804","Test",
+853,"Say what you will about #Windows8, at least I can go to a @Microsoft store and get a hard copy of the OS. #WTF @apple?",-0.6,"Non-negative",25,118,"G0805","Train",1
+854,"@apple mightttt be losing money",-0.6,"Non-negative",5,31,"G0806","Train",1
+855,"@antoneg thanks for including us in ""Why @Apple will disappoint businesses with #iPhone 5S fingerprint scanner"" http://ow.ly/oMTKB",-0.6,"Non-negative",20,130,"G0807","Test",
+856,"Hey @delta your iPhone app is messed up. Keeps showing notifications in lock screen even when disabled. @apple should look into this. #hack",-0.6,"Non-negative",23,139,"G0808","Train",1
+857,"Y'all can have a finger print scanner but can't get y'all weather app to be accurate? This a joke? @Apple",-0.6,"Non-negative",20,105,"G0809","Train",2
+858,"iPhone 5C = 5 cheap...  Plastic = not worth the money  Metal forever @Apple... Get it right!",-0.6,"Non-negative",15,92,"G0810","Train",2
+859,"@LawSchoolSrat You see @apple ? This is your problem. Not ours.",-0.6,"Non-negative",10,63,"G0811","Train",2
+860,"Apple 5C sells for $199 in the US.... But it's 40k in India???  @apple  how come it s cheap?? :/",-0.6,"Non-negative",19,96,"G0812","Test",
+861,"@Apple needs to address the battery life on the current phones instead of producing and pushing new ones! ??",-0.6,"Non-negative",18,108,"G0813","Train",5
+862,"@Google should buy $BBRY it would put a nail in @Microsoft coffin, KO @Apple. @Blackberry app issue would end and Google dominate enterprise",-0.6,"Non-negative",23,140,"G0814","Test",
+863,"So, all the fingerprint information people accidentally stored in demo phones at @Apple stores are basically free4all? #keynote #iPhone5s",-0.6,"Non-negative",19,137,"G0815","Train",2
+864,"iMessages won't send k @apple",-0.6,"Non-negative",5,29,"G0816","Train",1
+865,"Dear @apple in iOS7 I miss a clear and obvious button. Red text isn't enough for my simple mind.",-0.6,"Non-negative",19,96,"G0817","Test",
+866,"Is anyone else irritated that @apple still hasn't figured out how to make #Flash work on their mobile devices??? #corporatebully",-0.6,"Non-negative",20,128,"G0818","Test",
+867,"Aaaaa....@Apple paa...wey stuff dis?? Same old stuff...Jx bright colors",-0.6,"Non-negative",12,71,"G0819","Train",5
+868,"why is icloud taking 4 hours to upload 2 GB that is so stupid @apple they really need a twitter account",-0.6,"Non-negative",21,103,"G0820","Train",2
+869,"new #iphone will make @apple drop as no innovation of their products and other smartphone will beat them as they are better and cheap",-0.6,"Non-negative",24,133,"G0821","Test",
+870,"I swear I wont buy any locked to developer phone anymore cc @apple @windowsphone",-0.6,"Non-negative",14,80,"G0822","Train",4
+871,"@apple should of stuck to the traditional black and white classy look",-0.6,"Non-negative",12,69,"G0823","Train",2
+872,"@Apple YH News Apple Shares Fall After iPhone Event: Apple Inc. shares tumbled a day after the company launche...  http://bit.ly/yh1pyu",-0.6,"Non-negative",23,135,"G0824","Test",
+873,"Smh RT @cemorecake718: RT @SWAGGA_L: THE WORST !  RT @Mati_uCurvegawd: Yooo @apple why my iPhone 5 battery so sus?",-0.6,"Non-negative",18,114,"G0825","Train",1
+874,".@Apple VP Marketing: Be quiet, photogs, and let #iPhone do #photography for you. http://ht.ly/oPtNy  Condescension, anyone?",-0.6,"Non-negative",19,124,"G0826","Train",5
+875,"who in their right mind is going to pay this much for a PLASTIC iPhone @Apple - r u joking or what? pic.twitter.com/ILb1xRqikd",-0.6,"Non-negative",25,126,"G0827","Train",3
+876,"#IchooseBlackBerry10 because syncing files with my PC is easier and I don't need an @Apple or iTunes",-0.6,"Non-negative",17,100,"G0828","Train",5
+877,"Why @apple hasn't created a 'leave' option for group messaging yet, I'm not so sure..",-0.6,"Non-negative",15,85,"G0829","Test",
+878,"@Apple shares drop. Complacency will level the most powerful individuals, companies, corporations and empires. @Samsung and @Google next?",-0.6,"Non-negative",18,137,"G0830","Train",1
+879,"@apple brat",-0.6,"Non-negative",2,11,"G0831","Train",3
+880,"The way @nokia_uk just burned @apple",-0.6,"Non-negative",6,36,"G0832","Train",5
+881,"RT @SWAGGA_L: THE WORST !  RT @Mati_uCurvegawd: Yooo @apple why my iPhone 5 battery so sus?",-0.6,"Non-negative",15,91,"G0833","Train",5
+882,"Hey @apple ,@nokia called, they want their colourful unibody polycarbonate design back  ^^ @windowsphone",-0.6,"Non-negative",13,104,"G0834","Train",3
+883,"@samsung made a waterproof phone???in your ace @apple !",-0.6,"Non-negative",9,55,"G0835","Test",
+884,"My phone died at 10% excuse me @apple that's not how it works",-0.6,"Non-negative",13,61,"G0836","Test",
+885,"i just lost three weeks worth of social media posts because my WiFi likes to do it's own gotdarn thing. @Apple y'all need to fix this!",-0.6,"Non-negative",26,134,"G0837","Train",1
+886,"R u joking with this fake steve jobs, @apple??? We all miss him, but don't be crazy pic.twitter.com/pshFqMmnlt",-0.6,"Non-negative",21,110,"G0838","Train",1
+887,"@apple @cheerios @extra give it a freakin rest!",-0.6,"Non-negative",8,47,"G0839","Train",4
+888,"Phone broke @apple",-0.6,"Non-negative",3,18,"G0840","Test",
+889,"I think the iPhone5S fingerprint scanner idea was submitted to @apple support in 2005 and took this long to get through the support process!",-0.6,"Non-negative",24,140,"G0841","Train",3
+890,"@apple why do i have to chose? you could just make it in one coulour... pic.twitter.com/fOcSb1FMQc",-0.6,"Non-negative",19,98,"G0842","Test",
+891,"@Apple shares plummet after pricey #iPhone5C fails to hit the spot in #China | @ITProPortal http://ow.ly/oORAI",-0.6,"Non-negative",18,110,"G0843","Test",
+892,"CEO of @CDP asks If @Apple refusing to divulge carbon emissions data because arch-rival Samsung is out-performing http://bit.ly/18Xc8Dk",-0.6,"Non-negative",23,135,"G0844","Test",
+893,"the video from @Microsoft how was making fun off @apple it's PRIVET  what the freak !!!!",-0.6,"Non-negative",15,88,"G0845","Train",2
+894,"@Apple your getting further away from product offering simplification and heading to complexity - its what got you in trouble before!",-0.6,"Non-negative",20,133,"G0846","Train",3
+895,"@apple @AppStore @appleinsider Why are canadians always paying more? 5c USA$99 Canada$599 ? ROFL #EDTECH #Apple pic.twitter.com/e6NVt28xKt",-0.6,"Non-negative",21,138,"G0847","Train",1
+896,"Coining #fingergate: When your new @Apple iPhone 5s fingerprint reader fails & locks you out of your own phone.",-0.6,"Non-negative",18,111,"G0848","Train",4
+897,"why wont my phone stay charged @apple",-0.6,"Non-negative",7,37,"G0849","Train",4
+898,"@apple thanks for the email asking me to buy your extremely overpriced phones in Australia. No thanks though. #applerort",-0.6,"Non-negative",19,120,"G0850","Test",
+899,"@Apple can u make more sustainable chargers and headphones so I can stop buying more....but that's probably ur plan",-0.6,"Non-negative",20,115,"G0851","Train",4
+900,"@ErtaySh Of course it will it just seems like @Apple is losing its touch to wow the tech crowd. Common man doesn't know any better yet",-0.6,"Non-negative",26,134,"G0852","Train",5
+901,"So bogus for @Apple to release a high-end phone and then basically make it obsolete a year later...for the 2nd time!! pic.twitter.com/icb7cSR5jS",-0.6,"Non-negative",27,144,"G0853","Train",5
+902,"like you say, arrogance MT @joconfino: @Apple @Facebook @Amazon refuse 2 divulge carbon emissions data to CDP http://bit.ly/18Xc8Dk",-0.6,"Non-negative",21,131,"G0854","Test",
+903,"not too pleased with @apple allowing wallmart to discount their new phones. why give them anything",-0.6,"Non-negative",16,98,"G0855","Train",3
+904,"No @Apple, I want my album covers, not your pictures. Give 'em back. pic.twitter.com/yKAiIHu6YY",-0.6,"Non-negative",17,95,"G0856","Test",
+905,"@delilahevening @pickadilly7 Lame. Get on that @apple.",-0.6,"Non-negative",7,54,"G0857","Test",
+906,"I only have 12% battery and I feel like dying @apple",-0.6,"Non-negative",11,52,"G0858","Train",3
+907,"#iPhone #5c Baixou um espirito de escola de Samba no pessoal da @Apple  Ficou Feio de doer :(",-0.6,"Non-negative",17,93,"G0859","Test",
+908,"@apple are trying to royally screw me over! Wait for 2 weeks when your warranty runs out to send your phone in to be fixed!",-0.6,"Non-negative",25,123,"G0860","Test",
+909,"I'm not impressed with the #iPhone5s or #iPhone5c. @Apple needs to innovate to survive. http://exm.nr/15TSUDJ  (via @examinercom)",-0.6,"Non-negative",20,129,"G0861","Train",4
+910,"Consider Yourself Warned, @Apple, @TheRevAl  Wants Bite Out of You | http://shar.es/iZ8KJ   #Diversity or... simply #RaceBaiting?? #tcot",-0.6,"Non-negative",19,136,"G0862","Train",2
+911,"Agree! RT @joconfino: Nothing short of a disgrace @Apple @Facebook @Amazon refuse 2 divulge carbon emissions to CDP, http://bit.ly/18Xc8Dk",-0.6,"Non-negative",22,138,"G0863","Train",2
+912,"Why was @apple hella secretive about the iphone 5s design? That jawn look the same as the old ish do.",-0.6,"Non-negative",20,101,"G0864","Test",
+913,"Is it just me who found @Apple's #iPhone announcement massively underwhelming? OooOoooOOoo, colours.",-0.6,"Non-negative",13,100,"G0865","Test",
+914,"These @Apple jokers out here making golden iPhones but still making chargers outta playdoh",-0.6,"Non-negative",14,90,"G0866","Train",3
+915,"@wsdot_traffic don't forget to steer clear of @apple.com for iPhone 5C preorders!  #fear",-0.6,"Non-negative",14,88,"G0867","Train",2
+916,"On the 5S will Siri understand black people ? @apple",-0.6,"Non-negative",9,52,"G0868","Test",
+917,"Did @Apple deliberately lock the phone off button on old devices on purpose in anticipation of their fingerprint scanner 5S and 5C release?",-0.6,"Non-negative",23,139,"G0869","Train",1
+918,"@2shaneez @Apple same omfg this is messed up",-0.6,"Non-negative",8,44,"G0870","Test",
+919,"where tf is ios7 @apple",-0.6,"Non-negative",5,23,"G0871","Test",
+920,"Article by @joconfino on @facebook @apple @amazon in minority of big biz failing to report to investors through @cdp http://bit.ly/14OQ6BD",-0.6,"Non-negative",23,138,"G0872","Train",3
+921,"conspiracy theorist in me is saying that @apple adding fingerprint protection to the new iPhone is exactly what the NSA wants. #noprivacy",-0.6,"Non-negative",22,137,"G0873","Train",4
+922,"Is @Apple refusing to divulge carbon emissions data because arch-rival Samsung is out-performing http://bit.ly/18Xc8Dk  #sustainability",-0.6,"Non-negative",20,135,"G0874","Train",4
+923,"Hey @apple, why TF won't my iPhone 5s recognize me?!??? pic.twitter.com/ageL53hCJh",-0.6,"Non-negative",14,82,"G0875","Test",
+924,"oh wow @apple.... you guys release info on the 5s and all of a sudden my phone dont wanna charge..... brats",-0.8,"Non-negative",21,107,"G0876","Train",3
+925,"What?!?! Bouta finally cop lol RT @__BH__: I'm PISSED that Pages is now free @apple where is my refund for buying it! LOL",-0.8,"Non-negative",23,121,"G0877","Train",3
+926,"#iOS7 is actually a really big copy of #windows, STAY ORIGINAL @APPLE",-0.8,"Non-negative",12,69,"G0878","Train",2
+927,"To be honest i think iphone5C looks bit tacky @apple #apple #iphone5c",-0.8,"Non-negative",12,69,"G0879","Train",1
+928,"Breaking News: @LeapMotion acquires @Apple Newton resale rights. Now selling two devices ""that are a huge disappointment""",-0.8,"Non-negative",17,121,"G0880","Train",2
+929,"@Apple Thx fr the offer fr a new plastic #iphone but Hello Kitty makes n equally as impressive one. Besides you've made it all about Samsung",-0.8,"Non-negative",26,140,"G0881","Test",
+930,"so much for @apple #Iphone5c being the cheap version. #msm reporting it available at $99...preorder from apple store for $899 #dodgy",-0.8,"Non-negative",22,132,"G0882","Train",4
+931,"RT @SWAGGA_L: THE WORST !  RT @Mati_uCurvegawd: Yooo @apple why my iPhone 5 battery so sus?",-0.8,"Non-negative",15,91,"G0833","Train",5
+932,"Ios7 will have iMovie for free I want my 5 bucks back @apple",-0.8,"Non-negative",13,60,"G0883","Test",
+933,"@apple #failed big time with their new iPhones. What happened to it being a ""budget"" phone?",-0.8,"Non-negative",16,91,"G0884","Train",4
+934,"I'm PISSED that Pages is now free @apple where is my refund for buying it! LOL",-0.8,"Non-negative",16,78,"G0885","Train",1
+935,"@7evenStarz I'm not a fan boy, rather disappointed recently with @Apple but they are hardly stupid. They are successful for a reason.",-0.8,"Non-negative",22,133,"G0886","Train",4
+936,"Why does @apple not provide detailed technical specifications of their new devices? When tear downs reveal the information anyways?",-0.8,"Non-negative",19,131,"G0887","Train",2
+937,"iPad gone to the Apple Store in the sky ?? and tech support from @Apple Genius was no use at all #frustrated #FridayThe13th #iPad",-0.8,"Non-negative",23,129,"G0888","Train",3
+938,"I watch every @apple press conference waiting for ""one more thing.""  Probably never going to happen is it... #missSteve",-0.8,"Non-negative",19,119,"G0889","Train",2
+939,"@apple wanna explain to me why my phone just reset to 2005?!?!?",-0.8,"Non-negative",12,63,"G0890","Train",3
+940,"i set an alarm and it didn't wake me up @apple fix this",-0.8,"Non-negative",13,55,"G0891","Train",3
+941,"New #iphone is the same size and same price. Why would I get a new one for a fingerprint. Bybye @Apple, hello @Android",-0.8,"Non-negative",23,118,"G0892","Train",1
+942,"@Apple: I expect to be reimbursed for all this time where I cannot download iOS 7 betas as a developer...",-0.8,"Non-negative",20,105,"G0893","Train",2
+943,"Hey @apple your TV is quite annoying to have to put in a password for every video I want to watch. And yes I am the only one using it. #uggh",-0.8,"Non-negative",31,140,"G0894","Train",3
+944,"stop updating phones every six months and instead make your chargers longer than 4 inches @apple",-0.8,"Non-negative",16,96,"G0895","Train",3
+945,"It's really starting to piss me off. Hey @apple what's the deal with the iphone5 acting like a jerk?",-0.8,"Non-negative",19,100,"G0896","Train",1
+946,"Stayed up really late to order the new @apple #iphone5s just to find out there are no preorders. #BITTER #NoInfoOnWebsite ??",-0.8,"Non-negative",20,124,"G0897","Train",2
+947,"nothing new with iphone! @Apple http://goo.gl/iLVi5t",-0.8,"Non-negative",9,52,"G0898","Train",3
+948,"@ELECTRAFOOD @emmma_hemmings @twitter @Apple they are so #done with you",-0.8,"Non-negative",10,71,"G0899","Train",2
+949,"Please @apple get rid of that bird tweet text alert on iPhones. #itsfreakingannoying",-0.8,"Non-negative",13,84,"G0900","Train",4
+950,"@Apple does an incremental upgrade really require an ""event""?",-0.8,"Non-negative",9,61,"G0901","Train",2
+951,"@Apple definitely missed a trick with the iPhone 5C. Instead of something based on the iPod Nano, they brought out a plastic iPhone 5",-0.8,"Non-negative",24,133,"G0902","Test",
+952,"Shameful @apple @facebook @amazon @caterpillar for refusing to disclose #greenhousegas emissions through @CDP",-0.8,"Non-negative",13,109,"G0903","Train",1
+953,"Even automakers are innovating faster than @Apple, check out @Nissan's #smartwatch http://ow.ly/oPJZk  http://ow.ly/i/38HXX",-0.8,"Non-negative",20,123,"G0904","Train",2
+954,"?.@blogdiva A complete no-brainer. @Apple sucking-up in government hearings to ""get more certainty/no taxes"",w/ fingerprint database @OFA",-0.8,"Non-negative",21,137,"G0905","Test",
+955,"@Apple FIX THIS!",-0.8,"Non-negative",3,16,"G0906","Train",5
+956,"will not go away, wtf @apple. pic.twitter.com/fRVugeO5ad",-0.8,"Non-negative",10,56,"G0907","Test",
+957,"@wilcoxaj @tmcconnon @Apple you're both the iPhone of my life... Meaning you don't work when you should #fun",-0.8,"Non-negative",18,108,"G0908","Train",4
+958,"@apple #iTunesFestival fail.  Good luck trying to watch #sireltonjohn video feed.  Wonderful audio but absolutely poor video.",-0.8,"Non-negative",17,125,"G0909","Train",4
+959,"http://9gag.tv/v/1132   hahahahaha in your face @apple",-0.8,"Non-negative",10,54,"G0910","Test",
+960,"The freak? New iPhone. @apple hello? Help",-0.8,"Non-negative",7,41,"G0911","Train",1
+961,"lmao well done @Apple.  now I'm absolutely sure u know EXACTLY what you're doing smh",-0.8,"Non-negative",15,84,"G0912","Train",2
+962,".@Apple uses Chinese labor and cheap materials to reduce price for iPhone 5C. Still won't cut profits to make it affordable in China. #irony",-0.8,"Non-negative",24,140,"G0913","Train",3
+963,"@Punk240z @Apple It isn't achieving any more than a normal faster processor because it is hobbled by lack of ram to reap 64bit benefits",-0.8,"Non-negative",24,135,"G0914","Train",1
+964,"if @PhonebloksInc ever happen, I'm sorry but @apple and their @iphoneteam will be crying because they won't see the market again lol",-0.8,"Non-negative",22,132,"G0915","Train",5
+965,"Emojis I'm mad we have b4 black ppl:????????????????????????? @apple try harder",-0.8,"Non-negative",11,79,"G0916","Train",2
+966,"We submit our 40MB @ios app. @apple then tells us they have added enough stuff so it's 55MB and over the 3G dnld limit. WTF?",-0.8,"Non-negative",25,124,"G0917","Train",2
+967,"My phone stopped working for a minute it powered itself down and wouldn't turn itself back on I almost had a heart attack omfg wtf @apple",-0.8,"Non-negative",26,137,"G0918","Train",3
+968,"Trying to create hype like Nike #fail @apple",-0.8,"Non-negative",8,44,"G0919","Train",4
+969,"ugh literally once a day my phone just spazzes and says 'no sim card' so i have to turn it completely off which takes forever @apple ihy",-0.8,"Non-negative",27,136,"G0920","Train",4
+970,"@Punk240z I'm done with @Apple I'm really curious as to your opinion of the female condom",-0.8,"Non-negative",16,89,"G0921","Train",5
+971,"Hey @Apple, how about you invest some money in making better/stronger cords for my IPhone and whatnot?",-0.8,"Non-negative",18,102,"G0922","Train",1
+972,"tbh i always love black or gold jesus fjaskdghdka hate you @apple",-0.8,"Non-negative",12,65,"G0923","Train",3
+973,"in other news i have 1% battery again @apple sort this out",-0.8,"Non-negative",12,58,"G0924","Train",4
+974,"Apple No Longer Innovates, Says the Man Who Helped Steve Jobs Design the Mac http://bit.ly/181zl8g  @Apple",-0.8,"Non-negative",19,106,"G0925","Test",
+975,"ITUNES JUST UPDATED ITSELF AND LOST ALL OF THE MUSIC ON MY PHONE AND I CAN'T GET IT BACK IN MY LIBRARY THANKS @APPLE",-0.8,"Non-negative",24,116,"G0926","Test",
+976,"@Apple itunes why you make me push play 5 times to rent your movie?",-0.8,"Non-negative",14,67,"G0927","Test",
+977,"MY PHONE HAS BEEN FROZEN FOR AN HOUR IM REKALY OK @APPLE",-0.8,"Non-negative",12,56,"G0928","Train",2
+978,"I complain that @apple is ripping Australians off and INSTANTLY a scam tries to tell me I have won a new iphone. Oh internet, you so silly.",-0.8,"Non-negative",27,139,"G0929","Train",3
+979,"What happend to @apple calling me within 24 hours?",-0.8,"Non-negative",9,50,"G0930","Test",
+980,"@apple got it wrong. We needed improved battery w/o sacrifice performance and #iphone5s delivers the opposite! Go figure.. good phone anyway",-0.8,"Non-negative",22,140,"G0931","Train",3
+981,"Really @apple? #emperorsnewclothes What a joke! You really dont know the meaning of ""variety"". #WP has you beat pic.twitter.com/d8hSGvuGhG",-0.8,"Non-negative",22,138,"G0932","Train",5
+982,"Warning: Your New #iPhone Can Put Your #Identity At Risk  http://onforb.es/17Uvr33  via @forbes  #cybersecurity @apple #crime #fingerprint",-0.8,"Non-negative",20,138,"G0933","Train",1
+983,"I thought they said the iPhone 5c would be cheaper the whole retail is $528 are you serious where is cheap in that price. @apple",-0.8,"Non-negative",25,128,"G0934","Train",2
+984,"@apple Seriously? Siri just rejected me. ""Sorry I cannot help you, please try again later"" maybe you need cloud services from IBM?",-0.8,"Non-negative",22,130,"G0935","Train",2
+985,"@richellelittle @delilahevening @Apple seriously SKYPE has had it for years!",-0.8,"Non-negative",10,76,"G0936","Train",1
+986,"If @Apple does not release a waterproof iPhone 5s within 6 months they will be shutting down their doors.  http://www.macobserver.com/tmo/death_knell",-0.8,"Non-negative",25,149,"G0937","Train",2
+987,"So either the ppl i follow r very anti @Apple or the 5S/5C announcement didnt really impress too much no one is talking abt it 2 days later",-0.8,"Non-negative",29,139,"G0938","Test",
+988,"I wish @apple could figure out how an alarm works. If I delete an alarm that means I don't want it to go off. #IsThatSoHardToUnderstand",-0.8,"Non-negative",25,135,"G0939","Train",5
+989,"This made my day! @apple #iPhone users can be pretty gullible (video) http://tinyurl.com/nhou46g",-0.8,"Non-negative",16,96,"G0940","Train",4
+990,"Of course the day that they announce the new @apple iPhone my lock button randomly stops working. #iphone5problems",-0.8,"Non-negative",18,114,"G0941","Train",2
+991,"The iPhone 5c looks SOOOO WELFARE @apple",-0.8,"Non-negative",7,40,"G0942","Train",4
+992,"Ouch! Thieves cut off fingers to get fingerprints to access smart phones.  http://ind.pn/1eFW275     @apple",-0.8,"Non-negative",17,107,"G0943","Train",5
+993,"Lol @Apple They claim that their thumb print scan lock is genuine, first on a cellphone. Yet Nokia released a phone in 2011with same feature",-0.8,"Non-negative",25,140,"G0944","Test",
+994,"This is what we waited for re: iPhone 5s? ""Where's the beef?""    Is it just the 64bit and upgraded camera and colors? I do expect more @apple.",-0.8,"Non-negative",27,142,"G0945","Test",
+995,"@gollmann @BiometricsTech @jeremiahg I will not purchase any device that asks for my fingerprint. @Apple",-0.8,"Non-negative",15,104,"G0946","Test",
+996,"@SkyHelpTeam 3yr old smartypants prone to moving my apps! why isn't there an app for that!? * glares @apple *",-0.8,"Non-negative",18,109,"G0947","Train",5
+997,"@apple sir? Ma'am?... What the freak is this? pic.twitter.com/opcGnRZyrw",-0.8,"Non-negative",12,72,"G0948","Train",2
+998,"@om it's the same phone as the 5 .. Did @Apple lay off there engineers? Gimmick finger print bullstuff. How bout a bigger screen ?",-0.8,"Non-negative",23,130,"G0949","Test",
+999,"@Apple @SamsungCamera @SamsungMobile  Samsung is the best...its better than I-phone with everything according to me!",-0.8,"Non-negative",17,116,"G0950","Test",
+1000,"Because @Apple has no idea how real people work, I have to erase my iphone & start over just for re-installing itunes after a new OS. #fun",-1,"Negative",27,138,"G0951","Train",4
+1001,"Bc apple no longer impresses like it used to ""@lmkunert: @Apple stock still on the decline after yesterday's iPhone Event. Not a good sign.""",-1,"Negative",24,140,"G0952","Train",3
+1002,"i want ios7 freak can it come out already im getting real tired of waiting @apple",-1,"Negative",16,81,"G0953","Test",
+1003,"freaking heck @apple pic.twitter.com/Bn0cFCS1cx",-1,"Negative",7,47,"G0954","Train",2
+1004,"lol someone @apple is asleep at the wheel",-1,"Negative",8,41,"G0955","Train",2
+1005,"iPhone battery was on 86% at 1am last night.. 53% when I woke up.. 20% an hour ago.. Now its on 2%. Cheers @Apple #Crapple",-1,"Negative",25,122,"G0956","Train",5
+1006,"Hey @Apple, the only time I ever got fingerprinted, I spent the night in jail. No freaking thank you.",-1,"Negative",19,101,"G0957","Train",3
+1007,"My pictures aren't loading @twitter @apple fix yo stuff niqqa",-1,"Negative",10,61,"G0958","Train",4
+1008,"Okay so @apple apparently is making the  new iPhone which the EXACT SAME THING as the old iPhone but now it has colour, I'm going to murder",-1,"Negative",27,139,"G0959","Train",5
+1009,"@Apple @timcook Where is the freaking Chaban Delmas bridge Mr Cook ?!!!!! #maps pic.twitter.com/RkO36pYt9v",-1,"Negative",16,106,"G0960","Train",5
+1010,"HOW DO YOU SLEEP AT NIGHT, @APPLE?! (DOES APPLE EVEN HAVE A freakING TWITTER???!)",-1,"Negative",14,81,"G0961","Test",
+1011,"why has it been 24 hours since i started restoring from icloud and my apps still arent downloaded??? @apple #darnyouiphone",-1,"Negative",20,122,"G0962","Train",2
+1012,".@tmcconnon You're the @Apple of my eye. Meaning you're a piece of crap.",-1,"Negative",13,72,"G0963","Test",
+1013,"Just spent a painful 20 minutes on the phone to iTunes support. Life's too short for this @apple.",-1,"Negative",18,97,"G0964","Train",4
+1014,"@apple if you make products that break, shouldn't the case be free? #plannedobsolescence",-1,"Negative",13,88,"G0965","Test",
+1015,"Two things I have an issue with @apple are:  iPhone memory is $100 more for 16gbs. Too $$$  Also iPad n iPad mini price way too high",-1,"Negative",26,132,"G0966","Test",
+1016,"iOS 7 makes it 300% harder to change your wallpaper. Considering this is all the customization #iPhone users get, @Apple has some work to do",-1,"Negative",25,140,"G0967","Test",
+1017,"Shame on you @Apple @facebook, @amazon @TWC @comcast, @CaterpillarInc @General Dynamics @GileadSciences http://bit.ly/18Xc8Dk",-1,"Negative",16,125,"G0968","Train",5
+1018,"sorry @apple, without @stevejobs, you're just another company run by businessmen",-1,"Negative",11,80,"G0969","Test",
+1019,"@Apple When iOS 7 makes it look like an iPhone has a more vulgar samssung why continue to want an iPhone?",-1,"Negative",21,105,"G0970","Train",4
+1020,"Dear @Apple - I'm a little peeved at y'all not doing 5C pre-orders. I ain't standing in no darn line to get it next Friday. freak that.",-1,"Negative",27,135,"G0971","Test",
+1021,"I don't understand why I am not eligible for an upgrade @apple :-(((((((((",-1,"Negative",12,74,"G0972","Train",1
+1022,"I don't like #iOS7 they're changing the look of everything @apple",-1,"Negative",11,65,"G0973","Test",
+1023,"@nimbuzz you forgot #expensive #appleTax $740 16GB in Australia. Thanks a bunch @apple",-1,"Negative",13,86,"G0974","Train",1
+1024,"@7evenStarz @Apple since your statement about the phone is technically flawed. The comparison to the female condom is rather a mute point.",-1,"Negative",22,138,"G0975","Test",
+1025,"@riveraoor good ol terrible @apple",-1,"Negative",5,34,"G0976","Test",
+1026,"So, guess I can't have Tweetdeck on iPad. It's annoying how @apple marketing politics can cause lapses in iPad's usefulness #wishihadandroid",-1,"Negative",21,140,"G0977","Train",2
+1027,"Disappointed with @Apple",-1,"Negative",3,24,"G0978","Train",5
+1028,"@Microsoft pulled the @WindowsPhone ad ""A fly on the wall in Cupertino?"" which was AWESOME. It nailed how poorly @Apple thinks of it's fans.",-1,"Negative",24,140,"G0979","Test",
+1029,"so @Apple Has the #iPhone 5C And the #iPhone 5S the freak what's the difference like really come On",-1,"Negative",19,99,"G0980","Test",
+1030,"Why Can't You Make Better Chargers @Apple ?!",-1,"Negative",7,44,"G0981","Train",5
+1031,"@Apple I hate when they put out a new iPhone because then my iPhone feels old",-1,"Negative",16,77,"G0982","Test",
+1032,"Android is better.   @apple",-1,"Negative",4,27,"G0983","Train",4
+1033,"U gettin the 5s? RT @AlShepMH: Yooo @apple freak is my update @",-1,"Negative",12,63,"G0984","Train",2
+1034,"@nokia releases 4 amazing smartphones within a year, no one cares. @apple changes the color of a phone, everyone's ecstatic.. #fanboys",-1,"Negative",21,134,"G0985","Test",
+1035,"Lol yes @apple the iPhone 5s is ugly",-1,"Negative",8,36,"G0986","Test",
+1036,"Yo @apple get your stuff together my iMessage is trippin again",-1,"Negative",11,62,"G0987","Train",5
+1037,"Dear @Apple,     The 5s headphones better not suck like these regular 5 headphones, Steve is turning over in his grave.    Thanks,  Diego ??",-1,"Negative",22,140,"G0988","Train",3
+1038,"@Apple says #iPhone5S fingerprints secure because ""apps can't access other apps"" - this lawsuit would be to differ - http://bit.ly/15V6twt",-1,"Negative",21,138,"G0989","Train",2
+1039,"An @apple fail today, Catherine dropped her phone & broke the screen, went to store to replace said we had to have an appointment #wtf",-1,"Negative",24,134,"G0990","Train",5
+1040,"Yooo @apple why my iPhone 5 battery so sus?",-1,"Negative",9,43,"G0991","Train",1
+1041,"I hope the 5s battery life is better than the 5 because the day isn't even half over and my batteries dead... @apple",-1,"Negative",23,116,"G0992","Train",1
+1042,"Think I've decided this may be my last iPhone. @apple fix your stuffty digitizers.",-1,"Negative",14,82,"G0993","Train",5
+1043,"But @Apple looks like it teaming up with the US government cause these new features are too personal",-1,"Negative",18,100,"G0994","Train",4
+1044,"That was so rude @apple",-1,"Negative",5,23,"G0995","Train",5
+1045,"Anyone else as sad as I am about @Apple pulling their Cards app?",-1,"Negative",13,64,"G0996","Train",5
+1046,"@apple not really liking iOS7s calendar. Don't like the view when you click on a day with an event.",-1,"Negative",19,99,"G0997","Train",5
+1047,"@Apple Missed the Best Use for a Fingerprint Scanner http://zite.to/181fvIc",-1,"Negative",13,75,"G0998","Test",
+1048,"@apple, thank you so much for making all the iphone screens easily breakable glass. Smart way to rob us of our money even more...",-1,"Negative",24,129,"G0999","Train",3
+1049,"Apple earphones made my ears swollen, smh I hope you're happy bc satan is judging u @apple",-1,"Negative",17,90,"G1000","Train",2
+1050,"@apple ill buy an iphone again when they make the warranty 2 years - the length of the plan # crap products",-1,"Negative",20,107,"G1001","Test",
+1051,"@apple stop making new iphones every year and updating the software every year. #itsannoying",-1,"Negative",14,92,"G1002","Train",3
+1052,"@Apple - what happened to your famous #customer support?  GUess that's gone  too.  Your people misled me in so many ways... SAD",-1,"Negative",21,127,"G1003","Test",
+1053,"iPhone 5C was supposed to be cheap but it's the same price as other iPhones. You disappoint me @Apple",-1,"Negative",19,101,"G1004","Train",2
+1054,"The current #iTunes interface is a mess! I can't use this convolution! @Apple",-1,"Negative",13,77,"G1005","Test",
+1055,"This will be the 5th charger I have to buy @apple smmfh",-1,"Negative",12,55,"G1006","Test",
+1056,"@apple why the freak can one still not delete content from the ""recently added"" menu in itunes?",-1,"Negative",17,95,"G1007","Test",
+1057,"@Apple why 5c? for a cheap phone, the price is too high to entertain - Offer only 5s with more color offerings...  Stick to simple!",-1,"Negative",24,131,"G1008","Train",2
+1058,"Now you know Steve can't answer u back RT @ouukillem: My phones acting wtf is your problem @Apple @SteveJobs",-1,"Negative",19,108,"G1009","Train",3
+1059,"@Apple you are pissing me off on this glorious Friday. Not cool dude, not cool.",-1,"Negative",15,79,"G1010","Train",3
+1060,"Pandora > itunes radio @apple",-1,"Negative",4,29,"G1011","Train",1
+1061,"Shame on you, @Apple, @Facebook and @Amazon, says @jocofino about #climate http://gu.com/p/3tyep/tw",-1,"Negative",17,99,"G1012","Test",
+1062,"@Apple When iOS 7 makes it look like an iPhone has a more vulgar samssung why continue to buy an iPhone?",-1,"Negative",21,104,"G1013","Train",1
+1063,"Dear @Apple, your weather app needs to do better. Be better than The Gap.",-1,"Negative",14,73,"G1014","Train",5
+1064,"WTF @APPLE my iPHONE 5 isn't vibrating at all!! Fix this stuff bruh",-1,"Negative",13,67,"G1015","Train",4
+1065,"@apple You'd think they had #lawyers that would think of problems like this beforehand. #iPhone #firstworldproblems http://www.wired.com/opinion/2013/09/the-unexpected-result-of-fingerprint-authentication-that-you-cant-take-the-fifth/?mbid=social11837204 ",-1,"Negative",37,255,"G1016","Train",1
+1066,"Don't understand @apple big deal. Kid just got ipad for school. iTunes & Apple Store suck. Slow, unusable, strange errors, account problems",-1,"Negative",21,139,"G1017","Train",5
+1067,"Is it just my imagination or is @Apple trying to get $600 out of me EVERY SINGLE YEAR!! Get it right the first time, please!",-1,"Negative",25,124,"G1018","Test",
+1068,"@Apple don't care how many times #iTunes asks I'm still not updating it #goaway",-1,"Negative",14,79,"G1019","Test",
+1069,"@Apple When iOS 7 resembles more a vulgar samssung why continue to want an iPhone?",-1,"Negative",15,82,"G1020","Train",1
+1070,"@TactusTherapy that is unfortunate... It seems like a huge step backwards for @apple to take.",-1,"Negative",15,93,"G1021","Test",
+1071,"@Punk240z I just hate @Apple not the phone. You ignored your obligation to defend the female condom",-1,"Negative",17,99,"G1022","Train",4
+1072,"Downloaded @FlightRadar24 having seen it looking amazing on Android. Oh, ipad version uses @Apple's stuffty, undetailed maps. #WasteOfTime",-1.2,"Negative",18,138,"G1023","Train",5
+1073,"Dont protest @Google @Apple by marching in the streets. That achieves nothing. Hit them where it hurts their wallets. Boycott them #NSA",-1.2,"Negative",22,135,"G1024","Train",1
+1074,"Apple is no longer an innovative company, says the man who helped Steve Jobs design the Mac @apple http://flip.it/RuY1K  #applebashing",-1.2,"Negative",23,134,"G1025","Train",5
+1075,"@Apple: Apple Store North Scottsdail Road, Scottsdale AZ has the worst customer care I've ever seen in my life!",-1.2,"Negative",19,111,"G1026","Train",4
+1076,"This is stupid! You can only pre-order the 5c tomorrow? And pick up 5s in store the 20th? I don't wanna deal with stupid lines @apple #apple",-1.2,"Negative",28,140,"G1027","Test",
+1077,"@Apple Underwhelms in #China, Too -- New iPhones? In China, the reaction is 'meh'... http://add.vc/cC5",-1.2,"Negative",17,102,"G1028","Train",1
+1078,"Every app on my phone effing up, u not slick @apple I'm not getting a 5s",-1.2,"Negative",16,72,"G1029","Test",
+1079,"By the way @Apple, don't expect to break the Android hold on the Asian market with that ridiculously overpriced phone any time soon.",-1.2,"Negative",23,132,"G1030","Train",3
+1080,"@apple has lost focus of the consumer and has turned to making #cheap devices to turn a profit. #shame #myEyesOnLumia",-1.2,"Negative",20,117,"G1031","Train",3
+1081,"Hey @apple enough with the freaking two tone iPhones.",-1.2,"Negative",9,53,"G1032","Train",3
+1082,"@piriyankaa @Apple Y U SO NASTY",-1.2,"Negative",6,31,"G1033","Train",1
+1083,"Lmfao that's freaked up ; @apple making us stand in line for the #5s :/",-1.2,"Negative",13,71,"G1034","Train",2
+1084,"apple takes so long to support. darn you @Apple",-1.2,"Negative",9,47,"G1035","Train",5
+1085,"Look @apple , don't send me no emails about ya new gay butt phones.",-1.2,"Negative",13,67,"G1036","Train",4
+1086,"I dunno how these @Apple execs keep straight faces while admitting they're fooling you in exchange for the bare minimum..",-1.2,"Negative",20,121,"G1037","Train",2
+1087,"Amazing with all the technology they have, and the amount of money they charge, @apple still can't make a laptop that doesn't overheat. #FOH",-1.2,"Negative",24,140,"G1038","Train",2
+1088,"@Apple the mistakes, missteps your doing now - I thought you would've learned from past failures.",-1.2,"Negative",15,97,"G1039","Test",
+1089,"Dear @apple I'm mad at you!",-1.2,"Negative",6,27,"G1040","Train",4
+1090,"A 64 bit phone with less than 4 gigs of ram has just about as much utility as a female condom.  #iphone #crapple @apple",-1.2,"Negative",24,119,"G1041","Test",
+1091,"@apple please fix your chargers ok thx bye",-1.2,"Negative",8,42,"G1042","Train",3
+1092,"I think @apple have lost the plot with the 5c, it's made out of plastic for Christ sake. Nobody will buy it, and if they do, they're mad",-1.2,"Negative",28,136,"G1043","Train",5
+1093,"I'm not sure if the C in @Apple's new iPhone 5c stands for cheap or China. Either way, at $549, it is certainly not cheap.",-1.2,"Negative",25,122,"G1044","Train",3
+1094,"@Blackberry #IChooseBlackberry10 best keyboard, swiftest multitasking, and no NSA backdoor. @apple and @google can suck my data trail.",-1.2,"Negative",18,134,"G1045","Train",2
+1095,"Androids better anyway. ""@ouukillem: Get ya stuff together or i'm switching to android @Apple""",-1.2,"Negative",14,94,"G1046","Test",
+1096,"@JoshAnderson09 @Apple no, you won't be HIP. and that's WORSE THAN DYING",-1.2,"Negative",12,72,"G1047","Train",1
+1097,"@Apple does not care about their customers.",-1.2,"Negative",7,43,"G1048","Train",3
+1098,"@Apple definitely gone give the #NSA ur #fingerprints be a fool if u want too.",-1.2,"Negative",15,78,"G1049","Train",4
+1099,"@Apple you just missed the 'Black' one - so when you are copying that too ? @Nokia ;D http://sdrv.ms/161BQVl",-1.2,"Negative",20,108,"G1050","Train",2
+1100,"My iphones wifi network hasnt worked for nearly a week..I hope @apple can fix it or im switching. #theregoesallmydatausage #pissedout",-1.2,"Negative",21,133,"G1051","Test",
+1101,"A teaser trailer of @apple 2013 macbook pro. freak you!!!",-1.2,"Negative",10,57,"G1052","Train",3
+1102,"@twitter @apple @mac WHY ARENT PICTURES LOADING FIX UR stuff",-1.2,"Negative",10,60,"G1053","Test",
+1103,"@7evenStarz @Apple I think the iPhone 5s is a joke. But your statements are misleading.  You're blinded by your hatred of a stupid phone.",-1.2,"Negative",24,137,"G1054","Test",
+1104,"I used 30% of my battery texting. @apple give the next iPhone a better battery, this one sucks.",-1.2,"Negative",18,95,"G1055","Train",4
+1105,"@extrodilarry @Apple freakONG YEAH APPLE WTF",-1.2,"Negative",6,44,"G1056","Train",3
+1106,"@ughnarrybye I SHOULD O && IMESSAGE IS BEING A BUTTHOLE AS USUALLY @apple get your stuff together please",-1.2,"Negative",17,104,"G1057","Train",4
+1107,"@DeltaAssist *EP it gets worse. The notification remains even after the app is removed. Totally invasive. @apple",-1.2,"Negative",17,112,"G1058","Test",
+1108,"You guys at @apple have me F**** if you think your going to catch me slipping with that fingerprint ish",-1.2,"Negative",20,103,"G1059","Train",2
+1109,"@apple Steve jobs didn't die for you to freak up my phone and not let me see nudes on twitter.",-1.2,"Negative",20,94,"G1060","Train",5
+1110,"Decided! I'll never buy an Iphone. @apple",-1.2,"Negative",7,41,"G1061","Test",
+1111,"Nothing short of a disgrace @Apple @Facebook @Amazon refuse 2 divulge carbon emissions data to global NGO CDP, http://bit.ly/18Xc8Dk",-1.4,"Negative",22,132,"G1062","Train",4
+1112,"freak y'all for creating iTunes @Apple",-1.4,"Negative",6,38,"G1063","Train",4
+1113,"Wife's ""i4"" used to last 3-4 days on a ""#fullcharge"" before OS update now full charge only last 24 hrs - shame on you @Apple!!! Pls Retweet!",-1.4,"Negative",27,140,"G1064","Train",1
+1114,"iTunes doesn't sell Simple and Clean. What the freak did I ever do to you @apple??",-1.4,"Negative",16,82,"G1065","Test",
+1115,"THE WORST !  RT @Mati_uCurvegawd: Yooo @apple why my iPhone 5 battery so sus?",-1.4,"Negative",13,77,"G1066","Train",4
+1116,"over 500 pictures deleted and I still have /only/ one goddarn GB wtf @apple",-1.4,"Negative",14,75,"G1067","Train",2
+1117,"freak @apple I knew y'all had Siri undercover.",-1.4,"Negative",8,46,"G1068","Train",2
+1118,"Disappointing RT @joconfino: Nothing short of a disgrace @Apple @facebook @amazon refuse 2 divulge CO2 http://bit.ly/18Xc8Dk  cc @CDProject",-1.4,"Negative",21,139,"G1069","Test",
+1119,"I hate my phone. It's slow, freezes and it's not up to date with today, I feel. @apple & @sprint would rather charge us hundreds to upgrade",-1.4,"Negative",26,139,"G1070","Train",3
+1120,"STILL WONT CHARGE DAFUQ @apple",-1.4,"Negative",5,30,"G1071","Train",2
+1121,"I'm sick of screen shots. Y'all freaked up the game @Apple",-1.4,"Negative",11,58,"G1072","Train",5
+1122,"Fix iMessage got darnit!!! @Apple",-1.4,"Negative",5,33,"G1073","Test",
+1123,"I really hate it that @Apple switched to @IntelCPU...that really sucks ant balls. I might as well just buy a Windows machine now.",-1.4,"Negative",24,129,"G1074","Train",4
+1124,"#TaxAvoidance and now not disclosing Carbon footprint? Shame on you, @Apple, @Facebook and @Amazon http://gu.com/p/3tyep/tw  via @guardian",-1.4,"Negative",22,138,"G1075","Test",
+1125,"@apple since steve jobs died u suck nerds WTF IS THE IPHONE 5/5C/S switching to @SamsungMobile",-1.4,"Negative",18,94,"G1076","Train",1
+1126,"SO disappointed in @Apple  Sold me a Macbook Air that WONT run my apps. SO I have to drive hours to return it. They wont let me ship it.",-1.4,"Negative",29,136,"G1077","Test",
+1127,"figure out your stuff @Apple",-1.4,"Negative",5,28,"G1078","Train",1
+1128,"Dear @apple killing the Cards app? Really upset. Ease, fun, speed--and you killed it? #notcool #deepfail",-1.4,"Negative",17,104,"G1079","Train",1
+1129,"Not sure if its @verizonwireless signal or @apple iPhone but I am done with this lack of signal bullstuff!",-1.4,"Negative",19,106,"G1080","Test",
+1130,"stop making new iPhones and improve the darn chargers come on man! @apple",-1.4,"Negative",13,73,"G1081","Train",2
+1131,"Nothing short of a disgrace @Apple @facebook @amazon refuse 2 divulge carbon emissions data to global NGO CDP, http://bit.ly/18Xc8Dk",-1.4,"Negative",22,132,"G1062","Train",4
+1132,"Yooo @apple freak is my update @",-1.4,"Negative",6,32,"G1082","Train",2
+1133,"Twitter and snapchat works but my iMessage always freaks up. What the freak @apple",-1.4,"Negative",14,82,"G1083","Test",
+1134,"Why is my phone so freaked up none of my pictures will load and my apps won't update and I can't get texts???? What the heck @apple",-1.6,"Negative",27,131,"G1084","Train",4
+1135,"@Apple. Safari isn't that great. Stop making me use it to watch your freaking keynote!!!",-1.6,"Negative",15,88,"G1085","Train",4
+1136,"@apple freak YOU AND YOU STUPID butt CHARGERS  I HATE YOU ! WHY ARE THEY ALWAYS HAVING SHORTAGES LIKE WTF",-1.6,"Negative",19,105,"G1086","Train",3
+1137,"iphone 5s and 5c are so freaking boring @apple u spent a year making the fingerprint? :/",-1.6,"Negative",16,88,"G1087","Test",
+1138,"This is literally my 5th charger to break freak you @apple",-1.6,"Negative",11,58,"G1088","Train",3
+1139,"scum @apple",-1.6,"Negative",2,11,"G1089","Train",3
+1140,"@apple IM NOT KIDDING WHY THE freak CANT I USE ITALICS ON AN IPHONE FOH!!",-1.6,"Negative",15,73,"G1090","Train",2
+1141,"@jlilest @Apple don't even get me started, if my iPhone had a face I would punch it",-1.6,"Negative",17,83,"G1091","Train",2
+1142,"@apple your stupid ""iPhone"" is making me look like a fool w all the misspellings! If it happens again ill see you in court, motherfreaker",-1.6,"Negative",25,137,"G1092","Train",1
+1143,"pictures on here won't load freak you @twitter @apple",-1.8,"Negative",9,53,"G1093","Test",
+1144,"freak you for not having a 5S preorder, @Apple.",-1.8,"Negative",9,47,"G1094","Train",2
+1145,"@Apple is trying to force me to update the iOS by crashing every time I try editing a photo and acting like a weird cow. freak you, @apple.",-1.8,"Negative",28,139,"G1095","Test",
+1146,"They beasted RT @Apple: go freak yourself ""@RespectRoyalty5: Apple needs to get that bum butt iPhone 5c off the website""",-1.8,"Negative",20,120,"G1096","Test",
+1147,"freak you @apple my battery is stuff, you should be ashamed, that is all",-1.8,"Negative",14,72,"G1097","Train",5
+1148,"freak you @apple @siri",-1.8,"Negative",4,22,"G1098","Train",4
+1149,"@verizon  @apple I HATE y'all",-1.8,"Negative",5,29,"G1099","Train",5
+1150,"freak YAL AND YAL CHEAP butt CHARGERS I BEEN THROUGH 7 OF DEM things @apple",-1.8,"Negative",15,75,"G1100","Test",
+1151,"I S2G IF I LOSE ALL MY MUSIC AND PICTURES AGAIN IM GOING TO freakING SUE U @APPLE",-1.8,"Negative",18,81,"G1101","Train",4
+1152,"im gonna cry wtf i hate you @itunes @apple",-1.8,"Negative",9,42,"G1102","Train",5
+1153,"@apple I just cracked my iPhone for the second time this month I hate u",-1.8,"Negative",15,71,"G1103","Train",3
+1154,"freak you @apple pay me",-1.8,"Negative",5,23,"G1104","Test",
+1155,"I hate how my phone won't focus when I take a picture with flash wow frick off @apple @iphone",-1.8,"Negative",19,93,"G1105","Train",1
+1156,"freak you @Apple. Hoping your company goes bankrupt. Yours sincerely, an envious yet loyal customer of every product of yours #Oxymoron",-1.8,"Negative",21,135,"G1106","Train",3
+1157,"And this is a reason why I despise @Apple and their ""Innovations"". We didn't like them then OR NOW pic.twitter.com/29piIeQ0ue",-1.8,"Negative",23,125,"G1107","Train",3
+1158,"I freaking hate you @apple",-1.8,"Negative",5,26,"G1108","Test",
+1159,"@autocorrect @iphone @apple I h8 u",-1.8,"Negative",6,34,"G1109","Train",1
+1160,"Apparently I erred in called @telus scumbags apparently the scumbaggery belongs to @apple",-1.8,"Negative",13,89,"G1110","Train",3
+1161,"Siri is the biggest piece of stuff I've ever encountered probably the biggest disappointment by Apple to date @apple",-1.8,"Negative",19,116,"G1111","Train",1
+1162,"I swear my MacBook and iPhone  dies so fast. freak you @apple",-1.8,"Negative",12,61,"G1112","Test",
+1163,"I hate my iPhone @apple",-1.8,"Negative",5,23,"G1113","Train",3
+1164,"oh and freak U @APPLE UR stuff",-1.8,"Negative",7,30,"G1114","Test",
+1165,"iphone 5c is ugly as heck what the freak @apple @iphonecompanies",-2,"Negative",11,64,"G1115","Train",5
+1166,"freak YOU @APPLE",-2,"Negative",3,16,"G1116","Train",2
+1167,"freak you @apple",-2,"Negative",3,16,"G1116","Train",2
+1168,"@APPLE YOU RUINED MY LIFE",-2,"Negative",5,25,"G1117","Test",
+1169,"@apple I hate apple!!!!!",-2,"Negative",4,24,"G1118","Train",5
+1170,"@apple worst customer service ever.",-2,"Negative",5,35,"G1119","Train",1
+1171,"@Apple YOU COW",-2,"Negative",3,14,"G1120","Test",
+1172,"you guys are cheep little freaks and I hope u get testicular cancer and loose a nut @apple",-2,"Negative",18,90,"G1121","Train",1
+1173,"We should boycott @Apple or freakin flame them or something like how they have all this money but can't make stable chargers #freakApple",-2,"Negative",23,136,"G1122","Train",4
+1174,"wtf @telstra @apple why would you have pre-order for the 5c the crap phone no one wants and not the 5s i hate you plz die",-2,"Negative",27,121,"G1123","Train",1
+1175,"Hate you @apple",-2,"Negative",3,15,"G1124","Train",1
+1176,"freak u @apple",-2,"Negative",3,14,"G1125","Test",
+1177,"freak @apple",-2,"Negative",2,12,"G1126","Train",3
+1178,"WHY CANT I freakING SEE PICTURES ON MY TL IM ANNOYED freak YOU @TWITTER @APPLE",-2,"Negative",15,78,"G1127","Train",1
+1179,"@APPLE YOU freakING COWS freak YOU",-2,"Negative",6,34,"G1128","Train",4
+1180,"@apple I hate you why is my phone not working I'm going to freak out",-2,"Negative",15,68,"G1129","Train",4
+1181,"@aGounalakis that's nasty! @apple is a nasty brat",-2,"Negative",8,49,"G1130","Train",1

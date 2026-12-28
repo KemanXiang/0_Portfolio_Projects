@@ -1,0 +1,5 @@
+"Class","Measure","N","Mean","SD","Q1","Median","Q3","Minimum","Maximum"
+"Negative","Word-like units",127,15.1181102362205,7.29058337338374,9,15,20.5,2,37
+"Negative","Characters",127,84.9527559055118,42.0205653104688,47,86,121.5,11,255
+"Non-negative","Word-like units",699,14.8054363376252,6.67196367973632,9,15,20,1,31
+"Non-negative","Characters",699,90.1602288984263,37.1264403184734,60,94,124,6,153

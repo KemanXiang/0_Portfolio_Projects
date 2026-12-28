@@ -1,0 +1,3 @@
+"Partition","Observations","Text_groups","Negative","Non_negative","Sample_share","Negative_prevalence"
+"Train",826,802,127,699,"69.94%","15.38%"
+"Test",355,328,55,300,"30.06%","15.49%"

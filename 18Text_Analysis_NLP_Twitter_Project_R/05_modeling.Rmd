@@ -1,0 +1,1264 @@
+---
+title: "Identifying Negative Consumer Sentiment Toward Apple in Social Media Text"
+subtitle: "05 — Predictive Modeling"
+author: "Keman Xiang"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    highlight: tango
+    code_folding: show
+    self_contained: true
+params:
+  project_dir: ""
+---
+
+# Introduction
+
+## Research context
+
+Social media provides a timely source of consumer feedback about products, service encounters and brand-related experiences. Identifying negative Apple-related posts can help prioritize messages for manual review and support the systematic analysis of customer concerns. The classification task uses a historical collection of 1,181 Twitter posts, each annotated by five human raters. Their average sentiment score defines the binary outcome: **Negative** when `Avg <= -1`, and **Non-negative** otherwise.
+
+The data audit established a grouped training and holdout partition. Exploratory analysis and text preprocessing identified relevant lexical characteristics and produced surface-form and stemmed token streams. Feature engineering constructed eight candidate representations from combinations of lexical form, n-gram order and count or TF-IDF weighting. Each representation is fitted independently within the five saved training folds.
+
+This stage compares three supervised learning approaches: penalized logistic regression, classification and regression trees (CART), and random forest. The comparison addresses the statistical characteristics of short, sparse text and the operational need to identify negative messages within an imbalanced sample. Hyperparameter tuning and representation selection use the same group-aware cross-validation design.
+
+## Research questions
+
+1. Which combination of text representation and classification algorithm achieves the strongest cross-validated identification of negative sentiment?
+2. How does model complexity, expressed through regularization or tree-based hyperparameters, affect validation performance?
+3. Which fitted workflows provide a reproducible basis for subsequent holdout evaluation and operational threshold selection?
+
+The primary model selection criterion is mean cross-validated Average Precision (AP). ROC-AUC and the Brier score provide complementary perspectives on ranking and probabilistic prediction.
+
+## Project structure
+
+| Stage | Input | Main output |
+|---|---|---|
+| 01 — Data Audit and Preparation | `tweets.csv` | Audited data and split IDs |
+| 02 — Exploratory Data Analysis | Audited data | Descriptive tables and figures |
+| 03 — Text Preprocessing | Audited data and split IDs | Cleaned text |
+| 04 — Text Feature Engineering | Cleaned text | Feature specifications and fold-specific feature objects |
+| 05 — Predictive Modeling | Training data and feature pipeline | Fitted workflows and CV results |
+| 06 — Model Evaluation | Fitted workflows and test data | Evaluation results and threshold analysis |
+| 07 — Interpretation and Marketing Implications | Evaluation results and fitted models | Interpretation, error analysis and marketing implications |
+
+The training partition supplies all model development and selection evidence. The reserved holdout provides the independent final evaluation in Stage 06.
+
+# Analytical environment and input
+
+## Packages and reproducibility
+
+The project uses **glmnet** for regularized logistic regression, **rpart** for CART, **ranger** for probability random forests, and **Matrix** for sparse document-term representations. **ggplot2**, **knitr** and **rmarkdown** support reporting. Fixed seeds and single-thread random forest fitting make the stochastic parts of the workflow reproducible within the recorded software environment.
+
+Installpackages:
+
+```{r install-packages, eval=FALSE}
+#install.packages(c("rmarkdown", "knitr", "Matrix", "glmnet",
+#                   "rpart", "ranger", "ggplot2"))
+```
+
+```{r setup, message=FALSE}
+required_packages <- c("rmarkdown", "knitr", "Matrix", "glmnet",
+                       "rpart", "ranger", "ggplot2")
+missing_packages <- required_packages[
+  !vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
+]
+if (length(missing_packages)) {
+  stop("Install the following R packages before knitting: ",
+       paste(missing_packages, collapse = ", "))
+}
+
+library(ggplot2)
+
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = TRUE,
+  fig.width = 8.2, fig.height = 4.8, dpi = 120,
+  fig.align = "center"
+)
+options(width = 100, scipen = 6)
+
+set.seed(2027L)
+base_seed <- 2027L
+class_levels <- c("Negative", "Non-negative")
+model_keys <- c("logistic", "cart", "rf")
+model_labels <- c(
+  logistic = "Penalized logistic regression",
+  cart = "CART",
+  rf = "Random forest",
+  baseline = "Prevalence baseline"
+)
+model_colors <- c(
+  "Penalized logistic regression" = "#527A91",
+  "CART" = "#DDA461",
+  "Random forest" = "#4D8A73"
+)
+
+theme_set(
+  theme_minimal(base_size = 12) +
+    theme(
+      panel.grid.minor = element_blank(),
+      plot.title.position = "plot",
+      plot.title = element_text(face = "bold", color = "#203748"),
+      plot.subtitle = element_text(color = "#52616B"),
+      legend.position = "bottom"
+    )
+)
+num <- function(x, digits = 3L) {
+  formatC(x, digits = digits, format = "f")
+}
+pct <- function(x, digits = 2L) {
+  paste0(formatC(100 * x, digits = digits, format = "f"), "%")
+}
+show_table <- function(x, caption) {
+  knitr::kable(x, format = "html", row.names = FALSE, digits = 4,
+               caption = caption, escape = TRUE)
+}
+```
+
+## Load the feature bundle
+
+The sole input is `outputs/data/feature_bundle.rds`, which contains the training records, eight feature specifications, five fold-specific sets of sparse matrices and the reusable feature pipeline. The saved training IDs link the matrices to the original class labels.
+
+```{r load-feature-bundle}
+find_project_root <- function(explicit_root = "") {
+  if (!is.null(explicit_root) && nzchar(explicit_root)) {
+    candidates <- normalizePath(explicit_root, mustWork = TRUE)
+  } else {
+    here <- normalizePath(getwd(), mustWork = TRUE)
+    candidates <- unique(c(here, dirname(here)))
+  }
+  for (root in candidates) {
+    path <- file.path(root, "outputs", "data", "feature_bundle.rds")
+    if (file.exists(path) && !dir.exists(path)) return(root)
+  }
+  stop("Stage 04 output was not found. Knit 04_feature_engineering.Rmd first, ",
+       "or specify the project root in params$project_dir.")
+}
+
+project_root <- find_project_root(params$project_dir)
+data_dir <- file.path(project_root, "outputs", "data")
+feature_path <- file.path(data_dir, "feature_bundle.rds")
+feature_md5 <- unname(tools::md5sum(feature_path))
+bundle <- readRDS(feature_path)
+
+required_keys <- c("schema_version", "specifications", "families",
+                   "training_data", "folds", "pipeline", "holdout_ids", "metadata")
+stopifnot(
+  all(required_keys %in% names(bundle)),
+  identical(bundle$schema_version, 1L),
+  identical(bundle$metadata$class_levels, class_levels),
+  identical(bundle$metadata$event_level, "Negative"),
+  identical(bundle$metadata$n_folds, 5L),
+  is.function(bundle$pipeline$fit),
+  is.function(bundle$pipeline$transform)
+)
+
+training <- bundle$training_data
+feature_specs <- bundle$specifications
+families <- bundle$families
+holdout_ids <- bundle$holdout_ids
+folds <- bundle$folds
+n_folds <- bundle$metadata$n_folds
+n_train <- nrow(training)
+
+stopifnot(
+  identical(names(training), c(
+    "tweet_id", "Negative", "text_group", "partition", "cv_fold",
+    "token_stream", "stemmed_stream"
+  )),
+  nrow(feature_specs) == 8L,
+  nrow(families) == 4L,
+  !anyDuplicated(feature_specs$spec_id),
+  !anyDuplicated(families$family_id),
+  all(feature_specs$family_id %in% families$family_id),
+  all(feature_specs$weighting %in% c("count", "tfidf")),
+  all(feature_specs$variant %in% c("surface", "stemmed")),
+  all(feature_specs$max_n %in% c(1L, 2L)),
+  all(feature_specs$min_df_rate == 0.005),
+  length(folds) == n_folds,
+  identical(names(folds), as.character(seq_len(n_folds))),
+  !anyNA(training),
+  !anyDuplicated(training$tweet_id),
+  !anyNA(holdout_ids), !anyDuplicated(holdout_ids),
+  length(intersect(training$tweet_id, holdout_ids)) == 0L,
+  all(training$partition == "Train"),
+  is.factor(training$Negative),
+  identical(levels(training$Negative), class_levels),
+  all(table(training$Negative) > 0L),
+  identical(sort(unique(training$cv_fold)), seq_len(n_folds))
+)
+
+family_index <- match(feature_specs$family_id, families$family_id)
+stopifnot(
+  !anyNA(family_index),
+  identical(feature_specs$variant, families$variant[family_index]),
+  identical(feature_specs$max_n, families$max_n[family_index]),
+  identical(feature_specs$min_df_rate, families$min_df_rate[family_index]),
+  all(table(feature_specs$family_id, feature_specs$weighting) == 1L)
+)
+
+class_summary <- data.frame(
+  Class = class_levels,
+  Training_n = as.integer(table(training$Negative)),
+  Share = pct(as.integer(table(training$Negative)) / n_train)
+)
+show_table(class_summary, "Training response distribution.")
+
+negative_prevalence <- mean(training$Negative == "Negative")
+```
+
+The training partition contains **`r n_train` posts**, with `r sum(training$Negative == "Negative")` negative observations (`r pct(negative_prevalence)`). This class imbalance motivates the use of Average Precision alongside ROC-AUC. The `r length(holdout_ids)` held-out IDs remain reserved for final assessment.
+
+Every feature matrix is retrieved using its saved feature-family and weighting identifiers. Its original row IDs determine the associated outcome labels.
+
+## Verify the fold and feature interfaces
+
+For each fold, the analysis and assessment sets must recover the original assignments from Stage 01. The fitted vocabulary identifies the analysis rows, and the sparse matrices preserve column order and original observation IDs. The following integrity checks verify these relationships for all four vocabulary families and both weighting schemes.
+
+```{r validate-feature-input}
+labels_by_id <- function(ids) {
+  index <- match(ids, training$tweet_id)
+  stopifnot(!anyNA(index))
+  training$Negative[index]
+}
+
+for (k in seq_len(n_folds)) {
+  fold <- folds[[as.character(k)]]
+  expected_analysis <- training$tweet_id[training$cv_fold != k]
+  expected_assessment <- training$tweet_id[training$cv_fold == k]
+
+  stopifnot(
+    identical(fold$fold, k),
+    identical(fold$analysis_ids, expected_analysis),
+    identical(fold$assessment_ids, expected_assessment),
+    all(table(labels_by_id(fold$analysis_ids)) > 0L),
+    all(table(labels_by_id(fold$assessment_ids)) > 0L),
+    identical(names(fold$representations), families$family_id),
+    length(intersect(
+      training$text_group[match(fold$analysis_ids, training$tweet_id)],
+      training$text_group[match(fold$assessment_ids, training$tweet_id)]
+    )) == 0L
+  )
+
+  for (family_id in families$family_id) {
+    representation <- fold$representations[[family_id]]
+    fitted <- representation$fit
+    expected_family <- families[families$family_id == family_id, , drop = FALSE]
+    feature_ids <- fitted$vocabulary$feature_id
+
+    stopifnot(
+      identical(fitted$fit_ids, fold$analysis_ids),
+      identical(fitted$variant, expected_family$variant),
+      identical(fitted$max_n, expected_family$max_n),
+      identical(fitted$min_df_rate, expected_family$min_df_rate),
+      length(feature_ids) >= 2L, !anyDuplicated(feature_ids),
+      !any(fitted$fit_ids %in% holdout_ids)
+    )
+
+    for (weight in c("count", "tfidf")) {
+      xa <- representation$analysis[[weight]]
+      xv <- representation$assessment[[weight]]
+      stopifnot(
+        inherits(xa, "sparseMatrix"), inherits(xv, "sparseMatrix"),
+        identical(rownames(xa), as.character(fold$analysis_ids)),
+        identical(rownames(xv), as.character(fold$assessment_ids)),
+        identical(colnames(xa), feature_ids),
+        identical(colnames(xv), feature_ids),
+        all(is.finite(xa@x)), all(is.finite(xv@x))
+      )
+    }
+  }
+}
+
+fold_summary <- do.call(rbind, lapply(seq_len(n_folds), function(k) {
+  fold <- folds[[as.character(k)]]
+  data.frame(
+    Fold = k,
+    Analysis_n = length(fold$analysis_ids),
+    Analysis_negative = sum(labels_by_id(fold$analysis_ids) == "Negative"),
+    Assessment_n = length(fold$assessment_ids),
+    Assessment_negative = sum(labels_by_id(fold$assessment_ids) == "Negative")
+  )
+}))
+all_assessment_ids <- unlist(
+  lapply(folds, function(f) f$assessment_ids), use.names = FALSE
+)
+stopifnot(!anyDuplicated(all_assessment_ids),
+          setequal(all_assessment_ids, training$tweet_id))
+show_table(fold_summary, "Group-aware training-validation assignments.")
+```
+
+The five assessment folds together cover every training observation exactly once. Their sizes range from `r min(fold_summary$Assessment_n)` to `r max(fold_summary$Assessment_n)`, with `r min(fold_summary$Assessment_negative)` to `r max(fold_summary$Assessment_negative)` negative posts per fold. Identical assignments across all candidates support a fair comparison of model and representation choices.
+
+# Model specifications
+
+## Penalized logistic regression
+
+Logistic regression estimates the probability that a post expresses negative sentiment. For a feature vector $x_i$,
+
+$$
+\Pr(Y_i=1\mid x_i)=
+\frac{1}{1+\exp[-(\beta_0+x_i^\top\beta)]},
+$$
+
+where $Y_i=1$ denotes Negative. The model uses an elastic-net penalty to control coefficient magnitude in the sparse, high-dimensional text representation:
+
+$$
+\min_{\beta_0,\beta}
+\left\{
+-\frac{1}{N}\sum_{i=1}^{N}
+[y_i\log p_i+(1-y_i)\log(1-p_i)]
++\lambda\left(
+\frac{1-\alpha}{2}\lVert\beta\rVert_2^2+
+\alpha\lVert\beta\rVert_1
+\right)
+\right\}.
+$$
+
+The regularization strength is controlled by $\lambda$. The mixing parameter $\alpha$ defines ridge regression at zero, lasso at one, and a combination of the two at intermediate values. Ridge stabilizes correlated coefficients, lasso encourages sparse coefficients, and elastic net combines both forms of regularization. These properties are useful when related words and phrases occur in the same messages.
+
+The `glmnet` implementation standardizes predictors using the analysis sample and estimates the requested regularization path. The five candidate lambda values span relatively strong to weaker penalties.
+
+## Classification trees (CART)
+
+CART recursively partitions feature space using thresholds on individual predictors. The project uses Gini impurity,
+
+$$
+G=1-\sum_{c=1}^{2}p_c^2,
+$$
+
+to identify splits that produce more homogeneous child nodes. A terminal node estimates the negative-class probability from its training observations.
+
+Tree complexity is controlled through the cost-complexity parameter `cp`, maximum depth, and minimum node sizes. Shallow trees provide compact decision rules; larger trees can represent interactions such as the joint presence of a product term and an evaluative expression. Cross-validation determines a suitable balance between flexibility and generalization.
+
+## Random forest
+
+A random forest combines many randomized classification trees. Each tree is trained on a bootstrap sample and considers a random subset of features at each split. The probability forest averages tree-level class-probability estimates to obtain a score between zero and one.
+
+The project uses 300 trees per fit. The number of candidate features considered at each split is parameterized as a multiplier of the square root of the available feature count:
+
+$$
+m_{\mathrm{try}}=\min\{p,\max(1,\lfloor m\sqrt{p}\rfloor)\},
+$$
+
+where $p$ is the number of fitted lexical features and $m$ is the candidate multiplier. This relative specification accommodates varying vocabulary dimensions across folds. Minimum node size controls local tree complexity.
+
+For the final refitted random forest, permutation importance is calculated using the training forest's out-of-bag mechanism and retained for the interpretation stage.
+
+## Hyperparameter grid and candidate workflows
+
+The same eight feature specifications enter each model family. The prespecified grid is deliberately compact given the size of the annotated corpus. All candidate models use the observed training distribution, with the later operational threshold providing the mechanism for adjusting the balance between negative-message detection and review workload.
+
+```{r candidate-grid}
+lambda_path <- c(0.1, 0.03, 0.01, 0.003, 0.001)
+alpha_values <- c(0, 0.5, 1)
+
+config_row <- function(model_key, param_id, alpha = NA_real_,
+                       lambda = NA_real_, cp = NA_real_,
+                       maxdepth = NA_integer_, mtry_multiplier = NA_real_,
+                       min_node_size = NA_integer_, num_trees = NA_integer_) {
+  data.frame(
+    model_key = model_key, param_id = param_id,
+    alpha = as.numeric(alpha), lambda = as.numeric(lambda),
+    cp = as.numeric(cp), maxdepth = as.integer(maxdepth),
+    mtry_multiplier = as.numeric(mtry_multiplier),
+    min_node_size = as.integer(min_node_size),
+    num_trees = as.integer(num_trees), stringsAsFactors = FALSE
+  )
+}
+
+logistic_grid <- do.call(rbind, lapply(alpha_values, function(alpha) {
+  do.call(rbind, lapply(lambda_path, function(lambda) {
+    config_row("logistic", sprintf("logit_a%g_l%g", alpha, lambda),
+               alpha = alpha, lambda = lambda)
+  }))
+}))
+
+cart_grid <- do.call(rbind, lapply(c(4L, 8L), function(depth) {
+  do.call(rbind, lapply(c(0.005, 0.02), function(cp) {
+    config_row("cart", sprintf("cart_d%d_cp%g", depth, cp),
+               cp = cp, maxdepth = depth)
+  }))
+}))
+
+rf_grid <- do.call(rbind, lapply(c(1, 2), function(mult) {
+  do.call(rbind, lapply(c(5L, 15L), function(node) {
+    config_row("rf", sprintf("rf_m%g_n%d", mult, node),
+               mtry_multiplier = mult, min_node_size = node,
+               num_trees = 300L)
+  }))
+}))
+
+parameter_grid <- rbind(logistic_grid, cart_grid, rf_grid)
+rownames(parameter_grid) <- NULL
+
+candidate_grid <- do.call(rbind, lapply(seq_len(nrow(feature_specs)), function(i) {
+  spec <- feature_specs[i, , drop = FALSE]
+  data.frame(
+    candidate_id = paste(spec$spec_id, parameter_grid$param_id, sep = "__"),
+    spec_id = spec$spec_id,
+    parameter_grid,
+    stringsAsFactors = FALSE
+  )
+}))
+rownames(candidate_grid) <- NULL
+stopifnot(!anyDuplicated(candidate_grid$candidate_id))
+
+grid_display <- data.frame(
+  Model = unname(model_labels[model_keys]),
+  Hyperparameters = c(
+    "alpha: 0, 0.5, 1; lambda: 0.1, 0.03, 0.01, 0.003, 0.001",
+    "maxdepth: 4, 8; cp: 0.005, 0.02; minsplit: 10; minbucket: 5",
+    "mtry multiplier: 1, 2; min.node.size: 5, 15; trees: 300"
+  ),
+  Parameter_settings = as.integer(table(factor(parameter_grid$model_key,
+                                                levels = model_keys))),
+  Feature_specifications = nrow(feature_specs)
+)
+grid_display$Workflows <- grid_display$Parameter_settings *
+  grid_display$Feature_specifications
+show_table(grid_display, "Prespecified model and hyperparameter grid.")
+```
+
+The grid contains `r nrow(candidate_grid)` candidate workflows across the three model families. Each workflow is assessed on the same five folds, producing `r nrow(candidate_grid) * n_folds` candidate-fold evaluations. Logistic regression fits one regularization path per alpha value within each feature specification and fold, efficiently generating the corresponding lambda-specific predictions.
+
+Random forest fitting accounts for most of the computational work. The grid uses a fixed number of trees, reproducible seeds and single-thread execution to support consistent results.
+
+# Validation metrics and model selection
+
+## Average Precision and ROC-AUC
+
+Average Precision summarizes the precision-recall relationship and emphasizes the minority event of interest. With observations ordered by decreasing predicted negative probability, precision and recall are evaluated at distinct score thresholds:
+
+$$
+\mathrm{AP}=\sum_{j=1}^{J}(R_j-R_{j-1})P_j,
+\qquad R_0=0.
+$$
+
+The project groups observations with tied scores into a single threshold step. For a constant score, AP equals the observed event prevalence. Higher AP indicates stronger concentration of negative observations among the highly ranked messages.
+
+ROC-AUC measures the probability that a randomly selected negative post receives a higher score than a randomly selected comparison post, allowing half credit for ties. It complements the precision-recall perspective by summarizing ranking across the two classes.
+
+The Brier score assesses the squared difference between predicted event probabilities and the binary outcomes:
+
+$$
+\mathrm{Brier}=\frac{1}{N}\sum_{i=1}^{N}(p_i-y_i)^2.
+$$
+
+Smaller Brier values indicate more accurate probabilistic predictions. The primary selection rule maximizes mean fold AP, followed by higher mean ROC-AUC, lower mean Brier score, and a deterministic candidate identifier for any remaining exact tie. Fold standard deviations summarize variation across the five validation samples.
+
+```{r probability-metrics}
+score_metrics <- function(truth, p_negative) {
+  truth <- as.character(truth)
+  stopifnot(
+    length(truth) == length(p_negative),
+    length(truth) > 1L, !anyNA(truth),
+    all(truth %in% class_levels),
+    all(is.finite(p_negative)),
+    all(p_negative >= 0 & p_negative <= 1)
+  )
+
+  y <- as.integer(truth == "Negative")
+  positives <- sum(y)
+  negatives <- length(y) - positives
+  stopifnot(positives > 0L, negatives > 0L)
+
+  # Average Precision: group tied scores and accumulate recall increments.
+  ord <- order(p_negative, decreasing = TRUE, method = "radix")
+  p_sorted <- p_negative[ord]
+  y_sorted <- y[ord]
+  ends <- c(which(diff(p_sorted) != 0), length(p_sorted))
+  tp <- cumsum(y_sorted)[ends]
+  precision <- tp / ends
+  recall <- tp / positives
+  ap <- sum(diff(c(0, recall)) * precision)
+
+  # Rank-based ROC-AUC handles ties using average ranks.
+  ranks <- rank(p_negative, ties.method = "average")
+  auc <- (sum(ranks[y == 1L]) - positives * (positives + 1) / 2) /
+    (positives * negatives)
+
+  brier <- mean((p_negative - y)^2)
+  c(AP = ap, ROC_AUC = auc, Brier = brier)
+}
+
+# Controlled calculations for a known tied-score example.
+probe_y <- c("Negative", "Non-negative", "Negative", "Non-negative")
+probe_scores <- score_metrics(probe_y, c(0.9, 0.7, 0.7, 0.1))
+constant_scores <- score_metrics(probe_y, rep(0.5, 4L))
+stopifnot(
+  abs(probe_scores[["AP"]] - 5 / 6) < 1e-12,
+  abs(probe_scores[["ROC_AUC"]] - 0.875) < 1e-12,
+  abs(constant_scores[["AP"]] - 0.5) < 1e-12,
+  abs(constant_scores[["ROC_AUC"]] - 0.5) < 1e-12,
+  abs(constant_scores[["Brier"]] - 0.25) < 1e-12
+)
+```
+
+The controlled example verifies tied-score handling for both ranking metrics. The constant-score case provides an intuitive check against the expected AP, ROC-AUC and Brier values.
+
+## Prevalence-based reference
+
+A prevalence baseline assigns every assessment observation the negative-class proportion in its corresponding analysis fold. This represents the available training class distribution before lexical information is introduced.
+
+```{r prevalence-baseline}
+baseline_id <- "prevalence_baseline"
+
+baseline_oof <- do.call(rbind, lapply(seq_len(n_folds), function(k) {
+  fold <- folds[[as.character(k)]]
+  p <- mean(labels_by_id(fold$analysis_ids) == "Negative")
+  data.frame(
+    candidate_id = baseline_id, model_key = "baseline",
+    spec_id = "baseline", fold = k,
+    tweet_id = fold$assessment_ids,
+    truth = as.character(labels_by_id(fold$assessment_ids)),
+    p_negative = rep(p, length(fold$assessment_ids)),
+    stringsAsFactors = FALSE
+  )
+}))
+rownames(baseline_oof) <- NULL
+
+baseline_fold_scores <- do.call(rbind, lapply(seq_len(n_folds), function(k) {
+  z <- baseline_oof[baseline_oof$fold == k, , drop = FALSE]
+  metrics <- score_metrics(z$truth, z$p_negative)
+  data.frame(
+    candidate_id = baseline_id, fold = k, n_assessment = nrow(z),
+    AP = unname(metrics["AP"]),
+    ROC_AUC = unname(metrics["ROC_AUC"]),
+    Brier = unname(metrics["Brier"])
+  )
+}))
+
+baseline_summary <- data.frame(
+  candidate_id = baseline_id,
+  mean_ap = mean(baseline_fold_scores$AP),
+  sd_ap = sd(baseline_fold_scores$AP),
+  mean_auc = mean(baseline_fold_scores$ROC_AUC),
+  mean_brier = mean(baseline_fold_scores$Brier)
+)
+show_table(baseline_summary, "Cross-validated prevalence baseline.")
+```
+
+The prevalence baseline achieves a mean AP of `r num(baseline_summary$mean_ap)`, mean ROC-AUC of `r num(baseline_summary$mean_auc)` and mean Brier score of `r num(baseline_summary$mean_brier)`. These values provide a common reference for assessing the additional predictive information in the lexical representations.
+
+# Fit and compare candidate workflows
+
+## Model functions
+
+All model functions receive an analysis feature matrix, aligned class labels and one parameter configuration. Logistic regression operates directly on the sparse matrix. CART and random forest receive numeric data frames with the same feature identifiers, a practical conversion for the dimensions of this dataset. The event probability is extracted explicitly as the probability of Negative.
+
+The model functions are defined in an isolated environment so that the saved final workflows can be loaded and applied in a fresh R session.
+
+```{r model-engine}
+model_engine <- local({
+  event <- "Negative"
+  levels_y <- c("Negative", "Non-negative")
+
+  validate_x <- function(x) {
+    stopifnot(
+      inherits(x, "sparseMatrix"), nrow(x) > 0L, ncol(x) >= 2L,
+      !is.null(rownames(x)), !is.null(colnames(x)),
+      !anyDuplicated(rownames(x)), !anyDuplicated(colnames(x)),
+      all(is.finite(x@x))
+    )
+  }
+
+  dense_frame <- function(x) {
+    result <- data.frame(as.matrix(x), check.names = FALSE)
+    stopifnot(identical(names(result), colnames(x)))
+    result
+  }
+
+  fit <- function(x, y, config, seed, lambda_path, final = FALSE) {
+    validate_x(x)
+    stopifnot(
+      nrow(config) == 1L, length(y) == nrow(x), !anyNA(y),
+      all(as.character(y) %in% levels_y),
+      length(unique(y)) == 2L,
+      config$model_key %in% c("logistic", "cart", "rf")
+    )
+    y <- factor(as.character(y), levels = levels_y)
+    model_key <- config$model_key
+    realized_mtry <- NA_integer_
+
+    if (model_key == "logistic") {
+      lambda_path <- sort(unique(lambda_path), decreasing = TRUE)
+      stopifnot(config$lambda %in% lambda_path)
+      estimator <- glmnet::glmnet(
+        x = x, y = as.integer(y == event),
+        family = "binomial", alpha = config$alpha,
+        lambda = lambda_path, standardize = TRUE, intercept = TRUE,
+        thresh = 1e-7, maxit = 100000L
+      )
+      # Require the requested path to be present in the fitted object.
+      fitted_lambda <- estimator$lambda
+      available <- vapply(lambda_path, function(z) {
+        any(abs(fitted_lambda - z) <= 1e-10 * max(1, abs(z)))
+      }, logical(1))
+      if (!all(available)) {
+        stop("glmnet returned an incomplete regularization path. ",
+             "Check convergence before continuing.")
+      }
+    } else if (model_key == "cart") {
+      training_frame <- data.frame(outcome = y, dense_frame(x),
+                                   check.names = FALSE)
+      estimator <- rpart::rpart(
+        formula = stats::as.formula("outcome ~ .", env = baseenv()),
+        data = training_frame, method = "class",
+        parms = list(split = "gini"),
+        control = rpart::rpart.control(
+          cp = config$cp, maxdepth = config$maxdepth,
+          minsplit = 10L, minbucket = 5L, xval = 0L
+        ),
+        model = FALSE, x = FALSE, y = TRUE
+      )
+    } else {
+      p <- ncol(x)
+      realized_mtry <- as.integer(min(p, max(
+        1L, floor(config$mtry_multiplier * sqrt(p))
+      )))
+      estimator <- ranger::ranger(
+        x = dense_frame(x), y = y, probability = TRUE,
+        num.trees = config$num_trees, mtry = realized_mtry,
+        min.node.size = config$min_node_size,
+        importance = if (final) "permutation" else "none",
+        replace = TRUE, sample.fraction = 1,
+        seed = as.integer(seed), num.threads = 1L,
+        write.forest = TRUE
+      )
+    }
+
+    list(
+      model_key = model_key, estimator = estimator, config = config,
+      feature_ids = colnames(x), event_level = event,
+      realized_mtry = realized_mtry
+    )
+  }
+
+  predict_probability <- function(fitted, x, lambda = NULL) {
+    validate_x(x)
+    stopifnot(identical(colnames(x), fitted$feature_ids))
+    engine_packages <- c(logistic = "glmnet", cart = "rpart", rf = "ranger")
+    stopifnot(fitted$model_key %in% names(engine_packages))
+    package <- unname(engine_packages[fitted$model_key])
+    if (!requireNamespace(package, quietly = TRUE)) {
+      stop("Install the prediction package: ", package)
+    }
+
+    if (fitted$model_key == "logistic") {
+      target_lambda <- if (is.null(lambda)) fitted$config$lambda else lambda
+      stopifnot(any(abs(fitted$estimator$lambda - target_lambda) <=
+                      1e-10 * max(1, abs(target_lambda))))
+      p <- as.numeric(stats::predict(
+        fitted$estimator, newx = x, s = target_lambda, type = "response"
+      ))
+    } else if (fitted$model_key == "cart") {
+      probability <- stats::predict(
+        fitted$estimator, newdata = dense_frame(x), type = "prob"
+      )
+      p <- as.numeric(probability[, event])
+    } else if (fitted$model_key == "rf") {
+      probability <- stats::predict(
+        fitted$estimator, data = dense_frame(x),
+        num.threads = 1L
+      )$predictions
+      p <- as.numeric(probability[, event])
+    } else {
+      stop("Unknown fitted model family.")
+    }
+
+    stopifnot(length(p) == nrow(x), all(is.finite(p)),
+              all(p >= 0 & p <= 1))
+    p
+  }
+
+  list(fit = fit, predict_probability = predict_probability)
+}, envir = new.env(parent = baseenv()))
+```
+
+The unified interface produces one negative-sentiment probability per assessment row. The numerical response in logistic regression explicitly encodes Negative as one. Both tree-based implementations retrieve the probability column named Negative. This common event definition supports consistent performance calculations across model families.
+
+## Cross-validation and out-of-fold predictions
+
+The following loop retrieves the saved analysis and assessment matrices for each feature specification and fold. It then fits each candidate using the analysis labels and predicts probabilities for the assessment observations. Logistic estimates are reused along the same alpha-specific lambda path. Tree and forest hyperparameters are evaluated as individual fits.
+
+Every predicted probability is associated with its original `tweet_id`, validation fold and candidate ID. Collecting these predictions yields an out-of-fold score for every training observation and candidate. The fold-specific dictionaries and feature values come directly from Stage 04.
+
+```{r grouped-cv, cache=FALSE}
+n_evaluations <- nrow(candidate_grid) * n_folds
+score_records <- vector("list", n_evaluations)
+prediction_records <- vector("list", n_evaluations)
+position <- 0L
+
+cv_start <- Sys.time()
+
+for (i in seq_len(nrow(feature_specs))) {
+  spec <- feature_specs[i, , drop = FALSE]
+  configs <- candidate_grid[candidate_grid$spec_id == spec$spec_id, ,
+                            drop = FALSE]
+  message("CV feature specification ", i, "/", nrow(feature_specs),
+          ": ", spec$spec_id)
+
+  for (k in seq_len(n_folds)) {
+    fold <- folds[[as.character(k)]]
+    representation <- fold$representations[[spec$family_id]]
+
+    x_analysis <- representation$analysis[[spec$weighting]]
+    x_assessment <- representation$assessment[[spec$weighting]]
+    y_analysis <- labels_by_id(fold$analysis_ids)
+    y_assessment <- labels_by_id(fold$assessment_ids)
+
+    stopifnot(
+      identical(rownames(x_analysis), as.character(fold$analysis_ids)),
+      identical(rownames(x_assessment), as.character(fold$assessment_ids)),
+      length(y_analysis) == nrow(x_analysis),
+      length(y_assessment) == nrow(x_assessment)
+    )
+
+    # Each cache exists only within one feature specification and fold.
+    path_cache <- list()
+
+    for (j in seq_len(nrow(configs))) {
+      config <- configs[j, , drop = FALSE]
+      model_seed <- as.integer(base_seed + 100000L * k + 1000L * i + j)
+
+      if (config$model_key == "logistic") {
+        alpha_key <- as.character(config$alpha)
+
+        if (is.null(path_cache[[alpha_key]])) {
+          path_cache[[alpha_key]] <- model_engine$fit(
+            x_analysis, y_analysis, config, model_seed, lambda_path
+          )
+        }
+
+        fit <- path_cache[[alpha_key]]
+        p <- model_engine$predict_probability(
+          fit, x_assessment, lambda = config$lambda
+        )
+      } else {
+        fit <- model_engine$fit(
+          x_analysis, y_analysis, config, model_seed, lambda_path
+        )
+        p <- model_engine$predict_probability(fit, x_assessment)
+      }
+
+      metrics <- score_metrics(y_assessment, p)
+      position <- position + 1L
+
+      score_records[[position]] <- data.frame(
+        candidate_id = config$candidate_id,
+        fold = k, n_assessment = length(p),
+        AP = unname(metrics["AP"]),
+        ROC_AUC = unname(metrics["ROC_AUC"]),
+        Brier = unname(metrics["Brier"]),
+        realized_mtry = fit$realized_mtry,
+        stringsAsFactors = FALSE
+      )
+
+      prediction_records[[position]] <- data.frame(
+        candidate_id = config$candidate_id,
+        model_key = config$model_key,
+        spec_id = config$spec_id,
+        fold = k, tweet_id = fold$assessment_ids,
+        truth = as.character(y_assessment), p_negative = p,
+        stringsAsFactors = FALSE
+      )
+    }
+  }
+}
+
+cv_seconds <- as.numeric(difftime(Sys.time(), cv_start, units = "secs"))
+stopifnot(position == n_evaluations)
+
+fold_scores <- do.call(rbind, score_records)
+oof_predictions <- do.call(rbind, prediction_records)
+rownames(fold_scores) <- NULL
+rownames(oof_predictions) <- NULL
+rm(score_records, prediction_records, fit, path_cache)
+
+stopifnot(
+  nrow(fold_scores) == n_evaluations,
+  nrow(oof_predictions) == nrow(candidate_grid) * n_train,
+  !anyDuplicated(fold_scores[c("candidate_id", "fold")]),
+  !anyDuplicated(oof_predictions[c("candidate_id", "tweet_id")]),
+  all(oof_predictions$tweet_id %in% training$tweet_id),
+  all(oof_predictions$fold ==
+        training$cv_fold[match(oof_predictions$tweet_id, training$tweet_id)]),
+  all(oof_predictions$truth ==
+        as.character(labels_by_id(oof_predictions$tweet_id))),
+  all(is.finite(oof_predictions$p_negative)),
+  all(oof_predictions$p_negative >= 0 & oof_predictions$p_negative <= 1),
+  all(table(oof_predictions$candidate_id) == n_train)
+)
+
+cv_run_summary <- data.frame(
+  Candidate_workflows = nrow(candidate_grid),
+  Candidate_fold_evaluations = nrow(fold_scores),
+  Out_of_fold_predictions = nrow(oof_predictions),
+  Elapsed_minutes = cv_seconds / 60
+)
+show_table(cv_run_summary, "Completed cross-validation run.")
+```
+
+The procedure completes `r nrow(fold_scores)` candidate-fold evaluations, producing `r format(nrow(oof_predictions), big.mark = ",")` out-of-fold probabilities. Each candidate covers the entire training partition once across its assessment folds. The recorded row identifiers preserve alignment between scores and observed outcomes.
+
+## Aggregate and rank candidate results
+
+The model comparison uses the arithmetic mean of the five fold metrics. A standard deviation of AP summarizes variation across validation folds. The ranking uses the prespecified order: mean AP, mean ROC-AUC, mean Brier score, then candidate ID.
+
+```{r rank-workflows}
+metric_summary <- do.call(rbind, lapply(candidate_grid$candidate_id, function(id) {
+  z <- fold_scores[fold_scores$candidate_id == id, , drop = FALSE]
+  stopifnot(nrow(z) == n_folds,
+            setequal(z$fold, seq_len(n_folds)))
+  data.frame(
+    candidate_id = id,
+    mean_ap = mean(z$AP),
+    sd_ap = sd(z$AP),
+    mean_auc = mean(z$ROC_AUC),
+    mean_brier = mean(z$Brier),
+    stringsAsFactors = FALSE
+  )
+}))
+
+m <- match(candidate_grid$candidate_id, metric_summary$candidate_id)
+stopifnot(!anyNA(m))
+cv_results <- cbind(
+  candidate_grid,
+  metric_summary[m, c("mean_ap", "sd_ap", "mean_auc", "mean_brier"),
+                 drop = FALSE]
+)
+rownames(cv_results) <- NULL
+stopifnot(
+  all(is.finite(cv_results$mean_ap) & cv_results$mean_ap >= 0 &
+        cv_results$mean_ap <= 1 + 1e-12),
+  all(is.finite(cv_results$sd_ap)),
+  all(is.finite(cv_results$mean_auc) & cv_results$mean_auc >= 0 &
+        cv_results$mean_auc <= 1 + 1e-12),
+  all(is.finite(cv_results$mean_brier) & cv_results$mean_brier >= 0 &
+        cv_results$mean_brier <= 1)
+)
+
+rank_candidates <- function(z) {
+  z[order(-z$mean_ap, -z$mean_auc, z$mean_brier,
+          z$candidate_id, method = "radix"), , drop = FALSE]
+}
+ranked_cv <- rank_candidates(cv_results)
+rownames(ranked_cv) <- NULL
+
+describe_config <- function(z) {
+  vapply(seq_len(nrow(z)), function(i) {
+    a <- z[i, , drop = FALSE]
+    if (a$model_key == "logistic") {
+      sprintf("alpha=%g; lambda=%g", a$alpha, a$lambda)
+    } else if (a$model_key == "cart") {
+      sprintf("depth=%d; cp=%g", a$maxdepth, a$cp)
+    } else {
+      sprintf("mtry multiplier=%g; min.node=%d; trees=%d",
+              a$mtry_multiplier, a$min_node_size, a$num_trees)
+    }
+  }, character(1))
+}
+
+display_candidates <- function(z) {
+  data.frame(
+    Model = unname(model_labels[z$model_key]),
+    Feature = z$spec_id,
+    Parameters = describe_config(z),
+    Mean_AP = z$mean_ap, SD_AP = z$sd_ap,
+    Mean_ROC_AUC = z$mean_auc, Mean_Brier = z$mean_brier,
+    stringsAsFactors = FALSE
+  )
+}
+
+show_table(display_candidates(utils::head(ranked_cv, 12L)),
+           "Leading candidate workflows ranked by mean validation AP.")
+
+# Identify the best configuration within each model family.
+winners <- do.call(rbind, lapply(model_keys, function(key) {
+  z <- ranked_cv[ranked_cv$model_key == key, , drop = FALSE]
+  z[1L, , drop = FALSE]
+}))
+winners <- rank_candidates(winners)
+rownames(winners) <- NULL
+
+primary <- winners[1L, , drop = FALSE]
+primary_model_key <- primary$model_key
+primary_candidate_id <- primary$candidate_id
+
+winner_display <- display_candidates(winners)
+winner_display$Role <- ifelse(winners$candidate_id == primary_candidate_id,
+                              "Selected primary workflow", "Family benchmark")
+show_table(winner_display, "Selected workflows within the three model families.")
+```
+
+The highest-ranked workflow is **`r unname(model_labels[primary_model_key])`**, using the **`r primary$spec_id`** feature specification with `r describe_config(primary)`. Its mean AP is `r num(primary$mean_ap)`, with a fold standard deviation of `r num(primary$sd_ap)`. Its mean ROC-AUC is `r num(primary$mean_auc)` and mean Brier score is `r num(primary$mean_brier)`.
+
+The absolute AP difference relative to the prevalence baseline is `r num(primary$mean_ap - baseline_summary$mean_ap)`. This comparison indicates the ranking contribution of the selected lexical workflow under the grouped validation design. The family-specific winners provide comparable secondary benchmarks, with the primary workflow determined by training cross-validation.
+
+## Compare feature representations and algorithms
+
+For each model-family and feature-specification combination, the following display uses the best hyperparameter setting according to the same ranking rule. The resulting matrix summarizes the relative performance of the eight feature representations within each algorithm.
+
+```{r representation-comparison}
+best_by_spec <- do.call(rbind, lapply(model_keys, function(key) {
+  do.call(rbind, lapply(feature_specs$spec_id, function(id) {
+    z <- ranked_cv[ranked_cv$model_key == key & ranked_cv$spec_id == id, ,
+                   drop = FALSE]
+    z[1L, , drop = FALSE]
+  }))
+}))
+rownames(best_by_spec) <- NULL
+
+representation_table <- data.frame(
+  Feature = feature_specs$spec_id,
+  stringsAsFactors = FALSE
+)
+for (key in model_keys) {
+  z <- best_by_spec[best_by_spec$model_key == key, , drop = FALSE]
+  representation_table[[unname(model_labels[key])]] <-
+    z$mean_ap[match(representation_table$Feature, z$spec_id)]
+}
+show_table(representation_table,
+           "Best mean CV AP by feature specification and model family.")
+
+tile_data <- data.frame(
+  Model = factor(unname(model_labels[best_by_spec$model_key]),
+                 levels = unname(model_labels[model_keys])),
+  Feature = factor(best_by_spec$spec_id, levels = rev(feature_specs$spec_id)),
+  AP = best_by_spec$mean_ap
+)
+
+ggplot(tile_data, aes(Model, Feature, fill = AP)) +
+  geom_tile(color = "white", linewidth = 0.7) +
+  geom_text(aes(label = sprintf("%.3f", AP)), size = 3.5,
+            color = "#132B43") +
+  scale_fill_gradient(low = "#F0F4F7", high = "#8AB6C5",
+                      name = "Mean AP") +
+  labs(title = "Feature representation and classifier performance",
+       subtitle = "Best hyperparameter setting within each combination",
+       x = NULL, y = NULL) +
+  theme(axis.text.x = element_text(angle = 18, hjust = 1))
+```
+
+The heatmap compares the relative utility of the candidate representations while allowing each model family to use its best tuning configuration. The strongest representation can vary with the algorithm because linear and tree-based classifiers capture different statistical relationships in the same vocabulary.
+
+```{r representation-contrasts}
+# Pair candidate combinations on the other representation dimensions.
+# Each cell already uses the best hyperparameters for its model and specification.
+representation_details <- merge(
+  best_by_spec[c("model_key", "spec_id", "mean_ap")],
+  feature_specs[c("spec_id", "variant", "max_n", "weighting")],
+  by = "spec_id", sort = FALSE
+)
+
+contrast <- function(data, variable, left, right, held_fixed) {
+  a <- data[data[[variable]] == left, c(held_fixed, "mean_ap"), drop = FALSE]
+  b <- data[data[[variable]] == right, c(held_fixed, "mean_ap"), drop = FALSE]
+  paired <- merge(a, b, by = held_fixed, suffixes = c("_left", "_right"))
+  stopifnot(nrow(paired) > 0L)
+  paired$mean_ap_right - paired$mean_ap_left
+}
+
+d_stem <- contrast(representation_details, "variant", "surface", "stemmed",
+                   c("model_key", "max_n", "weighting"))
+d_bigram <- contrast(representation_details, "max_n", 1L, 2L,
+                     c("model_key", "variant", "weighting"))
+d_tfidf <- contrast(representation_details, "weighting", "count", "tfidf",
+                    c("model_key", "variant", "max_n"))
+
+contrast_summary <- data.frame(
+  Comparison = c("Stemmed minus surface", "Unigram + bigram minus unigram",
+                 "TF-IDF minus count"),
+  Mean_AP_difference = c(mean(d_stem), mean(d_bigram), mean(d_tfidf)),
+  Min_difference = c(min(d_stem), min(d_bigram), min(d_tfidf)),
+  Max_difference = c(max(d_stem), max(d_bigram), max(d_tfidf)),
+  Pairs = c(length(d_stem), length(d_bigram), length(d_tfidf))
+)
+show_table(contrast_summary, "Matched descriptive contrasts in cross-validated AP.")
+```
+
+Across matched model and representation combinations, the mean AP difference is `r num(mean(d_stem))` for stemmed versus surface words, `r num(mean(d_bigram))` for adding bigrams, and `r num(mean(d_tfidf))` for TF-IDF versus counts. The direction and range of these differences describe how representation choices interact with the tuned classifiers. The comparisons use the same folds and optimized settings within each candidate combination.
+
+## Examine fold-level consistency
+
+The selected workflow should be viewed in the context of the five individual assessment samples. The following figure shows the fold AP values for each family winner together with the mean prevalence baseline.
+
+```{r winner-fold-performance}
+winner_scores <- fold_scores[
+  fold_scores$candidate_id %in% winners$candidate_id, , drop = FALSE
+]
+winner_scores$model_key <- winners$model_key[
+  match(winner_scores$candidate_id, winners$candidate_id)
+]
+winner_scores$Model <- factor(
+  unname(model_labels[winner_scores$model_key]),
+  levels = unname(model_labels[winners$model_key])
+)
+
+ggplot(winner_scores, aes(factor(fold), AP, color = Model, group = Model)) +
+  geom_hline(yintercept = baseline_summary$mean_ap,
+             color = "#87959B", linetype = "dashed", linewidth = 0.6) +
+  geom_line(linewidth = 0.7, alpha = 0.85) +
+  geom_point(size = 2.7) +
+  scale_color_manual(values = model_colors) +
+  scale_y_continuous(limits = c(0, 1), labels = function(x) num(x, 2)) +
+  labs(title = "Average Precision across the five assessment folds",
+       subtitle = "Family winners; dashed line shows mean prevalence baseline",
+       x = "Assessment fold", y = "Average Precision", color = NULL)
+
+primary_fold <- winner_scores$AP[
+  winner_scores$candidate_id == primary_candidate_id
+]
+```
+
+The primary workflow's fold AP ranges from `r num(min(primary_fold))` to `r num(max(primary_fold))`. Variation across folds reflects the composition and difficulty of the assessment samples. The comparison illustrates the consistency of the selected workflows and informs the interpretation of the mean validation scores.
+
+# Refit selected workflows on the full training partition
+
+## Final feature fitting and model estimation
+
+The cross-validation ranking fixes one primary workflow and one winning configuration per model family. Each selected configuration is now refitted using the entire training partition. The feature pipeline learns a full-training dictionary and IDF weights for that configuration, then transforms the training streams into its corresponding final feature matrix.
+
+This refitting establishes a consistent feature dictionary for each final classifier. The saved final dictionary links machine-readable feature IDs to lexical terms, enabling later evaluation and interpretation. Final random forest fitting additionally computes permutation importance.
+
+```{r refit-final-workflows}
+training_inputs <- training[c("tweet_id", "token_stream", "stemmed_stream")]
+
+# The selected_spec is defined here from the actual CV result.
+selected_spec <- feature_specs[
+  feature_specs$spec_id == primary$spec_id, , drop = FALSE
+]
+stopifnot(nrow(selected_spec) == 1L)
+
+workflows <- stats::setNames(lapply(seq_len(nrow(winners)), function(i) {
+  config <- winners[i, , drop = FALSE]
+  spec <- feature_specs[feature_specs$spec_id == config$spec_id, ,
+                        drop = FALSE]
+  stopifnot(nrow(spec) == 1L)
+
+  final_feature_fit <- bundle$pipeline$fit(
+    training_inputs,
+    variant = spec$variant,
+    max_n = spec$max_n,
+    min_df_rate = spec$min_df_rate
+  )
+
+  final_training_features <- bundle$pipeline$transform(
+    training_inputs, final_feature_fit
+  )
+  x_final <- final_training_features[[spec$weighting]]
+
+  stopifnot(
+    identical(final_feature_fit$fit_ids, training$tweet_id),
+    identical(rownames(x_final), as.character(training$tweet_id)),
+    identical(colnames(x_final), final_feature_fit$vocabulary$feature_id)
+  )
+
+  final_model_fit <- model_engine$fit(
+    x_final, training$Negative, config,
+    seed = as.integer(base_seed + 900000L + match(config$model_key, model_keys)),
+    lambda_path = lambda_path, final = TRUE
+  )
+
+  list(
+    candidate_id = config$candidate_id,
+    model_key = config$model_key,
+    selected_spec = spec,
+    configuration = config,
+    feature_fit = final_feature_fit,
+    model_fit = final_model_fit,
+    training_n = nrow(x_final)
+  )
+}), winners$model_key)
+
+stopifnot(
+  setequal(names(workflows), model_keys),
+  identical(workflows[[primary_model_key]]$candidate_id, primary_candidate_id),
+  identical(workflows[[primary_model_key]]$selected_spec, selected_spec)
+)
+
+final_summary <- do.call(rbind, lapply(workflows, function(w) {
+  data.frame(
+    Model = unname(model_labels[w$model_key]),
+    Feature = w$selected_spec$spec_id,
+    Training_n = w$training_n,
+    Fitted_features = nrow(w$feature_fit$vocabulary),
+    Minimum_DF = w$feature_fit$min_df,
+    Parameters = describe_config(w$configuration),
+    Role = if (w$candidate_id == primary_candidate_id) "Primary" else "Benchmark",
+    stringsAsFactors = FALSE
+  )
+}))
+show_table(final_summary, "Final workflows fitted on the complete training partition.")
+```
+
+All three selected workflows are fitted on `r n_train` training observations. The primary workflow's full-training dictionary contains **`r nrow(workflows[[primary_model_key]]$feature_fit$vocabulary)` lexical features**. Its minimum document support is `r workflows[[primary_model_key]]$feature_fit$min_df` observations.
+
+The complete training partition provides the final estimates of model parameters, document frequencies and IDF weights. The stored cross-validation results continue to document the evidence used for selecting these configurations.
+
+## Retain the selected workflows' out-of-fold probabilities
+
+The selected candidate scores from cross-validation supply one probability per training observation for each of the three family winners. The prevalence baseline provides a fourth probability series. These predictions and the training labels support subsequent threshold analysis.
+
+```{r retain-oof}
+selected_oof <- oof_predictions[
+  oof_predictions$candidate_id %in% winners$candidate_id, , drop = FALSE
+]
+selected_oof <- rbind(selected_oof, baseline_oof)
+
+selected_oof <- selected_oof[
+  order(match(selected_oof$candidate_id,
+              c(winners$candidate_id, baseline_id)),
+        selected_oof$tweet_id), ,
+  drop = FALSE
+]
+rownames(selected_oof) <- NULL
+
+stopifnot(
+  nrow(selected_oof) == (nrow(winners) + 1L) * n_train,
+  !anyDuplicated(selected_oof[c("candidate_id", "tweet_id")]),
+  all(table(selected_oof$candidate_id) == n_train),
+  all(selected_oof$tweet_id %in% training$tweet_id),
+  all(selected_oof$truth ==
+        as.character(labels_by_id(selected_oof$tweet_id)))
+)
+
+oof_summary <- data.frame(
+  Model = unname(model_labels[c(winners$model_key, "baseline")]),
+  Candidate = c(winners$candidate_id, baseline_id),
+  OOF_observations = as.integer(table(factor(
+    selected_oof$candidate_id, levels = c(winners$candidate_id, baseline_id)
+  )))
+)
+show_table(oof_summary, "Retained out-of-fold prediction series.")
+```
+
+The retained prediction series contain `r n_train` out-of-fold probabilities per workflow and baseline. Each probability was generated by the corresponding analysis-only model and feature dictionary. Stage 06 will use these training predictions to determine an operational classification threshold before examining holdout outcomes.
+
+# Export fitted workflows and validation results
+
+## Prediction interface
+
+Each fitted workflow combines a feature specification, a full-training dictionary and a classifier fitted on the corresponding lexical columns. The reusable prediction function applies the saved feature transformation and returns the probability for Negative, together with the original observation ID and number of represented features. This establishes a uniform interface for subsequent evaluation.
+
+```{r workflow-predictor}
+make_workflow_predictor <- function(feature_pipeline, model_engine) {
+  # Capture only the two reusable function sets in a dedicated environment.
+  env <- new.env(parent = baseenv())
+  env$feature_pipeline <- feature_pipeline
+  env$model_engine <- model_engine
+
+  evalq(function(workflow, new_data) {
+    stopifnot(
+      is.data.frame(new_data),
+      all(c("tweet_id", "token_stream", "stemmed_stream") %in% names(new_data)),
+      !anyNA(new_data$tweet_id),
+      !anyDuplicated(new_data$tweet_id)
+    )
+
+    features <- feature_pipeline$transform(
+      new_data[c("tweet_id", "token_stream", "stemmed_stream")],
+      workflow$feature_fit
+    )
+    x <- features[[workflow$selected_spec$weighting]]
+    stopifnot(identical(rownames(x), as.character(new_data$tweet_id)))
+
+    p <- model_engine$predict_probability(workflow$model_fit, x)
+
+    data.frame(
+      tweet_id = new_data$tweet_id,
+      p_negative = p,
+      nonzero_features = as.integer(Matrix::rowSums(x != 0)),
+      stringsAsFactors = FALSE
+    )
+  }, envir = env)
+}
+
+predict_workflow <- make_workflow_predictor(bundle$pipeline, model_engine)
+```
+
+The prediction interface maintains the full-training dictionary used by each classifier. Its three returned fields support row alignment, performance evaluation and the analysis of observations with limited lexical coverage.
+
+## Save the modeling bundle
+
+The project stores the final workflows, model comparison results and selected out-of-fold predictions in a single RDS file. This format preserves the fitted R model objects, lexical dictionaries and reusable prediction function. All analytical tables and figures appear in the HTML report.
+
+```{r save-model-bundle}
+model_bundle <- list(
+  schema_version = 1L,
+  primary_model_key = primary_model_key,
+  primary_candidate_id = primary_candidate_id,
+  selected_spec = selected_spec,
+  workflows = workflows,
+  predict_workflow = predict_workflow,
+  cv_results = ranked_cv,
+  cv_fold_scores = fold_scores,
+  winners = winners,
+  baseline_cv = baseline_summary,
+  baseline_fold_scores = baseline_fold_scores,
+  oof_predictions = selected_oof,
+  training_prevalence = negative_prevalence,
+  training_ids = training$tweet_id,
+  holdout_ids = holdout_ids,
+  metadata = list(
+    feature_input = basename(feature_path),
+    feature_md5 = feature_md5,
+    cleaned_input = bundle$metadata$input_file,
+    cleaned_input_md5 = bundle$metadata$input_md5,
+    class_levels = class_levels,
+    event_level = "Negative",
+    n_folds = n_folds,
+    selection_rule = c("Highest mean AP", "Highest mean ROC-AUC",
+                       "Lowest mean Brier score", "Candidate ID"),
+    ap_definition = "Stepwise precision weighted by recall increments; ties grouped",
+    seeds = list(base_seed = base_seed,
+                 cv_seed_rule = "base + 100000 * fold + 1000 * spec_index + config_index",
+                 final_seed_rule = "base + 900000 + model_family_index"),
+    lambda_path = lambda_path,
+    r_version = R.version.string,
+    package_versions = vapply(
+      required_packages, function(x) as.character(packageVersion(x)),
+      character(1)
+    )
+  )
+)
+
+stopifnot(
+  identical(model_bundle$training_ids, training$tweet_id),
+  length(intersect(model_bundle$training_ids, model_bundle$holdout_ids)) == 0L,
+  identical(model_bundle$metadata$event_level, "Negative"),
+  identical(unname(tools::md5sum(feature_path)), feature_md5)
+)
+
+model_path <- file.path(data_dir, "model_bundle.rds")
+saveRDS(model_bundle, model_path, compress = "gzip")
+```
+
+| Main output | Purpose |
+|---|---|
+| `outputs/data/model_bundle.rds` | Fitted workflows, selected feature specifications, CV results, out-of-fold probabilities and reusable prediction function |
+
+The modeling artifact contains the three selected classifiers, the primary workflow identifier and the complete candidate-level and fold-level cross-validation results. Its saved prediction interface successfully reproduces probabilities for the verification rows.
+
+# Summary and next steps
+
+The model development stage evaluates `r nrow(candidate_grid)` candidate workflows across `r n_folds` group-aware validation folds.
+
+- **Primary workflow:** `r unname(model_labels[primary_model_key])` with `r primary$spec_id`; `r describe_config(primary)`.
+- **Cross-validated performance:** mean AP `r num(primary$mean_ap)`, mean ROC-AUC `r num(primary$mean_auc)`, mean Brier score `r num(primary$mean_brier)`.
+- **Model comparison:** one winning configuration per algorithm provides a consistent set of fitted family benchmarks.
+
+Stage 06 will determine an operational threshold using the stored training out-of-fold predictions, then assess the fixed workflows on the reserved test partition. Precision, recall, ROC and precision-recall curves will characterize the trade-off between negative-message detection and review workload. The primary workflow remains the one selected through cross-validation.
+
+The observed validation scores depend on the historical sample, its human annotation process and the fixed candidate grid. Model selection and threshold development reuse the training evidence; the independent holdout assessment provides the final performance estimate for the selected workflow.
+
+# References
+
+Massachusetts Institute of Technology OpenCourseWare. (2017). *15.071 The Analytics Edge: Turning Tweets Into Knowledge—An Introduction to Text Analytics*. Spring 2017. Apple sentiment-mining case and associated data (`Unit5_Twitter.pdf`).
+
+Data source: `tweets.csv`, the annotated Apple-related Twitter dataset accompanying the analytical case. The present stage uses the feature bundle generated in Stage 04. 

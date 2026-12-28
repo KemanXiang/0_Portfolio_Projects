@@ -1,0 +1,1133 @@
+---
+title: "Identifying Negative Consumer Sentiment Toward Apple in Social Media Text"
+subtitle: "07 — Model Interpretation and Marketing Implications"
+author: "Keman Xiang"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    highlight: tango
+    code_folding: show
+    self_contained: true
+params:
+  project_dir: ""
+---
+
+# Introduction
+
+## Research context
+
+Social media captures consumer experiences, evaluations and reactions to brands as they occur. Apple-related Twitter posts offer a setting for studying how these expressions can support brand monitoring and customer-feedback prioritization. The project uses 1,181 historical tweets with an average sentiment rating from five human annotators. The classification event is **Negative** when the average rating is at most -1; all remaining posts form the **Non-negative** comparison class.
+
+The project links systematic text preparation, supervised learning and decision-oriented evaluation. Eight lexical representations combine surface or stemmed terms, unigrams or adjacent bigrams, and count or TF-IDF weights. Group-aware five-fold cross-validation selects configurations from penalized logistic regression, classification trees (CART) and random forest. Average Precision (AP) determines the primary workflow. The reserved evaluation sample measures its performance, and an F2-based decision threshold prioritizes the detection of negative feedback.
+
+The final stage connects the statistical results to consumer language and marketing decisions. It examines the features that influence fitted predictions, identifies conditions associated with classification errors, and considers how a human review team could use the resulting scores.
+
+## Research questions
+
+1. Which lexical features influence the estimated probability of negative sentiment, and in which direction?
+2. How do the primary workflow's false positives and false negatives relate to lexical coverage, annotation strength and the original messages?
+3. How can the observed discrimination, review workload and classification errors inform brand-monitoring practice?
+
+## Project structure
+
+| Stage | Input | Main output |
+|---|---|---|
+| 01 — Data Audit and Preparation | `tweets.csv` | Audited data and split IDs |
+| 02 — Exploratory Data Analysis | Audited data | Descriptive statistics and lexical analysis |
+| 03 — Text Preprocessing | Audited data and split IDs | Cleaned text |
+| 04 — Feature Engineering | Cleaned text | Feature specifications and feature objects |
+| 05 — Predictive Modeling | Training data and feature pipeline | Fitted workflows and CV results |
+| 06 — Model Evaluation | Fitted workflows and test data | Holdout predictions, metrics and threshold analysis |
+| 07 — Interpretation and Marketing Implications | Evaluation results and fitted workflows, linked to audited and cleaned text | Final interpretive report |
+
+The primary workflow and decision threshold retain their identities throughout this report. Training observations supply the global lexical interpretation, while holdout observations supply the error analysis and previously established evaluation evidence.
+
+# Analytical environment and inputs
+
+## Setup
+
+A fresh R session loads the model and evaluation bundles together with their corresponding audited and cleaned CSVs. The fitted objects preserve the dictionaries, model parameters, feature transformations and prediction functions required for interpretation.
+
+Install packages.
+
+```{r install-packages, eval=FALSE}
+#install.packages(c("rmarkdown", "knitr", "Matrix", "glmnet",
+#                   "rpart", "ranger", "ggplot2"))
+```
+
+```{r setup, message=FALSE}
+required_packages <- c("rmarkdown", "knitr", "Matrix", "glmnet",
+                       "rpart", "ranger", "ggplot2")
+missing_packages <- required_packages[
+  !vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
+]
+if (length(missing_packages)) {
+  stop("Install these R packages: ", paste(missing_packages, collapse = ", "))
+}
+
+library(ggplot2)
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = TRUE,
+  fig.width = 8.2, fig.height = 4.8, dpi = 120, fig.align = "center"
+)
+options(width = 110, scipen = 6)
+
+class_levels <- c("Negative", "Non-negative")
+event_level <- "Negative"
+model_labels <- c(
+  logistic = "Penalized logistic regression",
+  cart = "CART", rf = "Random forest",
+  baseline = "Prevalence baseline"
+)
+error_levels <- c("FN", "FP", "TP", "TN")
+error_labels <- c(FN = "False negative", FP = "False positive",
+                  TP = "True positive", TN = "True negative")
+palette_direction <- c("Raises negative probability" = "#B44740",
+                       "Lowers negative probability" = "#527A91",
+                       "Balanced / zero mean" = "#87959B")
+
+theme_set(theme_minimal(base_size = 12) +
+  theme(panel.grid.minor = element_blank(),
+        plot.title.position = "plot",
+        plot.title = element_text(face = "bold", color = "#203748"),
+        plot.subtitle = element_text(color = "#52616B"),
+        legend.position = "bottom"))
+
+num <- function(x, digits = 3L) {
+  ifelse(is.na(x), "NA", formatC(x, digits = digits, format = "f"))
+}
+pct <- function(x, digits = 1L) {
+  ifelse(is.na(x), "Undefined",
+         paste0(formatC(100 * x, digits = digits, format = "f"), "%"))
+}
+pp <- function(x, digits = 1L) {
+  ifelse(is.na(x), "Undefined",
+         paste0(formatC(100 * x, digits = digits, format = "f",
+                        flag = "+"), " pp"))
+}
+safe_ratio <- function(a, b) ifelse(b > 0, a / b, NA_real_)
+show_table <- function(x, caption, digits = 3L) {
+  knitr::kable(x, format = "html", row.names = FALSE,
+               digits = digits, caption = caption, escape = TRUE)
+}
+```
+
+## Recover the aligned evidence
+
+The model bundle from Stage 05 supplies the selected workflows and vocabulary definitions. The evaluation bundle from Stage 06 supplies the fixed thresholds, test probabilities, classification decisions, ranking metrics and bootstrap intervals. The audited and cleaned data connect these results to the original text and sentiment rating through `tweet_id`.
+
+```{r load-inputs}
+required_files <- c("model_bundle.rds", "evaluation_bundle.rds",
+                    "audited_tweets.csv", "cleaned_tweets.csv")
+
+find_project_root <- function(explicit_root = "") {
+  if (!is.null(explicit_root) && nzchar(explicit_root)) {
+    candidates <- normalizePath(explicit_root, mustWork = TRUE)
+  } else {
+    here <- normalizePath(getwd(), mustWork = TRUE)
+    candidates <- unique(c(here, dirname(here)))
+  }
+  for (root in candidates) {
+    paths <- file.path(root, "outputs", "data", required_files)
+    if (all(file.exists(paths) & !dir.exists(paths))) return(root)
+  }
+  stop("Missing project inputs. Knit Stages 01, 03, 05 and 06, ",
+       "or specify params$project_dir.")
+}
+
+project_root <- find_project_root(params$project_dir)
+data_dir <- file.path(project_root, "outputs", "data")
+input_paths <- stats::setNames(file.path(data_dir, required_files),
+                               required_files)
+input_hashes <- stats::setNames(unname(tools::md5sum(input_paths)),
+                                 names(input_paths))
+
+model_bundle <- readRDS(input_paths[["model_bundle.rds"]])
+evaluation <- readRDS(input_paths[["evaluation_bundle.rds"]])
+
+required_model <- c("schema_version", "primary_model_key", "primary_candidate_id",
+                    "selected_spec", "workflows", "predict_workflow", "winners",
+                    "training_ids", "holdout_ids", "training_prevalence", "metadata")
+required_eval <- c("schema_version", "primary_model_key", "primary_candidate_id",
+                   "selected_spec", "training_ids", "holdout_ids", "thresholds",
+                   "test_predictions", "ranking_results", "decision_results",
+                   "bootstrap_summary", "paired_ap", "metadata")
+stopifnot(
+  all(required_model %in% names(model_bundle)),
+  all(required_eval %in% names(evaluation)),
+  identical(model_bundle$schema_version, 1L),
+  identical(evaluation$schema_version, 1L),
+  identical(evaluation$metadata$model_md5, input_hashes[["model_bundle.rds"]]),
+  identical(evaluation$metadata$cleaned_md5, input_hashes[["cleaned_tweets.csv"]]),
+  identical(model_bundle$metadata$cleaned_input_md5,
+            input_hashes[["cleaned_tweets.csv"]]),
+  identical(model_bundle$metadata$class_levels, class_levels),
+  identical(evaluation$metadata$class_levels, class_levels),
+  identical(model_bundle$metadata$event_level, event_level),
+  identical(evaluation$metadata$event_level, event_level),
+  identical(evaluation$primary_model_key, model_bundle$primary_model_key),
+  identical(evaluation$primary_candidate_id, model_bundle$primary_candidate_id),
+  identical(evaluation$selected_spec, model_bundle$selected_spec),
+  identical(evaluation$training_ids, model_bundle$training_ids),
+  identical(evaluation$holdout_ids, model_bundle$holdout_ids)
+)
+
+audited_types <- c(
+  tweet_id = "integer", Tweet = "character", Avg = "numeric",
+  Negative = "character", word_count = "integer", character_count = "integer",
+  text_group = "character", partition = "character", cv_fold = "integer"
+)
+cleaned_types <- c(
+  tweet_id = "integer", Negative = "character", text_group = "character",
+  partition = "character", cv_fold = "integer", clean_text = "character",
+  token_stream = "character", stemmed_text = "character",
+  stemmed_stream = "character", clean_token_count = "integer",
+  empty_text = "logical"
+)
+read_project_csv <- function(path, types) {
+  result <- read.csv(
+    path, colClasses = types, fileEncoding = "UTF-8",
+    stringsAsFactors = FALSE, na.strings = "", check.names = FALSE,
+    strip.white = FALSE, comment.char = "", fill = FALSE, row.names = NULL
+  )
+  stopifnot(identical(names(result), names(types)))
+  result
+}
+audited <- read_project_csv(input_paths[["audited_tweets.csv"]], audited_types)
+cleaned <- read_project_csv(input_paths[["cleaned_tweets.csv"]], cleaned_types)
+
+stopifnot(
+  identical(audited$tweet_id, seq_len(nrow(audited))),
+  identical(cleaned$tweet_id, audited$tweet_id),
+  !anyNA(audited[c("tweet_id", "Tweet", "Avg", "Negative",
+                   "word_count", "character_count", "text_group", "partition")]),
+  !anyNA(cleaned[c("tweet_id", "Negative", "text_group", "partition",
+                   "clean_token_count", "empty_text")]),
+  all(is.finite(audited$Avg) & audited$Avg >= -2 & audited$Avg <= 2),
+  all(audited$partition %in% c("Train", "Test")),
+  all(audited$Negative == ifelse(audited$Avg <= -1, "Negative", "Non-negative")),
+  identical(cleaned$Negative, audited$Negative),
+  identical(cleaned$text_group, audited$text_group),
+  identical(cleaned$partition, audited$partition),
+  identical(cleaned$cv_fold, audited$cv_fold),
+  all(cleaned$clean_token_count >= 0L),
+  identical(cleaned$empty_text, cleaned$clean_token_count == 0L)
+)
+
+for (column in c("clean_text", "token_stream", "stemmed_text", "stemmed_stream")) {
+  blank <- is.na(cleaned[[column]])
+  stopifnot(all(cleaned$clean_token_count[blank] == 0L))
+  cleaned[[column]][blank] <- ""
+  stopifnot(identical(!nzchar(cleaned[[column]]), cleaned$empty_text))
+}
+
+train <- cleaned[cleaned$partition == "Train", , drop = FALSE]
+test <- cleaned[cleaned$partition == "Test", , drop = FALSE]
+stopifnot(
+  identical(train$tweet_id, model_bundle$training_ids),
+  identical(test$tweet_id, model_bundle$holdout_ids),
+  length(intersect(train$text_group, test$text_group)) == 0L,
+  all(train$cv_fold %in% seq_len(model_bundle$metadata$n_folds)),
+  all(is.na(test$cv_fold)),
+  all(table(factor(train$Negative, levels = class_levels)) > 0L),
+  all(table(factor(test$Negative, levels = class_levels)) > 0L)
+)
+
+# Verify against the original source when it is available in the project.
+source_candidates <- file.path(project_root, c("data/tweets.csv", "tweets.csv"))
+source_candidates <- source_candidates[file.exists(source_candidates) &
+                                         !dir.exists(source_candidates)]
+source_verified <- FALSE
+source_hashes <- character(0)
+if (length(source_candidates)) {
+  source_hashes <- unname(tools::md5sum(source_candidates))
+  stopifnot(length(unique(source_hashes)) == 1L)
+  source_lines <- readLines(source_candidates[1L], encoding = "UTF-8",
+                           warn = FALSE)
+  source_data <- read.csv(
+    text = paste(source_lines, collapse = "\n"), header = TRUE,
+    colClasses = c("character", "numeric"), stringsAsFactors = FALSE,
+    check.names = FALSE, strip.white = FALSE, comment.char = "",
+    fill = FALSE, row.names = NULL, na.strings = c("", "NA")
+  )
+  stopifnot(
+    identical(names(source_data), c("Tweet", "Avg")),
+    nrow(source_data) == nrow(audited),
+    all(enc2utf8(source_data$Tweet) == enc2utf8(audited$Tweet)),
+    isTRUE(all.equal(source_data$Avg, audited$Avg, tolerance = 1e-12))
+  )
+  source_verified <- TRUE
+}
+
+primary_key <- model_bundle$primary_model_key
+primary_id <- model_bundle$primary_candidate_id
+workflows <- model_bundle$workflows
+stopifnot(
+  setequal(names(workflows), c("logistic", "cart", "rf")),
+  primary_key %in% names(workflows),
+  identical(workflows[[primary_key]]$candidate_id, primary_id),
+  identical(workflows[[primary_key]]$selected_spec, model_bundle$selected_spec),
+  is.function(model_bundle$predict_workflow)
+)
+primary <- workflows[[primary_key]]
+primary_name <- unname(model_labels[primary_key])
+n_train <- nrow(train)
+n_test <- nrow(test)
+
+integrity_summary <- data.frame(
+  Item = c("Audited posts", "Negative posts in corpus", "Training posts",
+           "Holdout posts", "Primary workflow", "Feature specification",
+           "Direct source comparison"),
+  Value = c(nrow(audited), sum(audited$Negative == event_level),
+            n_train, n_test, primary_name, primary$selected_spec$spec_id,
+            if (source_verified) "Original Tweet and Avg fields verified"
+            else "Audited source fields used")
+)
+show_table(integrity_summary, "Analytical records and selected workflow.")
+```
+
+The report links `r nrow(audited)` annotated posts, including `r sum(audited$Negative == event_level)` negative messages, to the saved training and test partitions. The selected primary workflow is **`r primary_name`**, using **`r primary$selected_spec$spec_id`**. The model and cleaned-data fingerprints establish continuity with the evaluation stage. `r if (source_verified) "The source comparison also confirms the original tweet text and sentiment score for every observation." else "The audited CSV preserves the original tweet text and sentiment score for each observation."`
+
+# Evaluation evidence and model identity
+
+The primary classification policy maximizes F2 using the saved out-of-fold probabilities. The comparison policy uses a cutoff of 0.50. Stage 06 evaluates both policies on the same held-out records. This stage recovers the exact decisions and confusion counts for interpretation.
+
+```{r align-evaluation}
+thresholds <- evaluation$thresholds
+rank_results <- evaluation$ranking_results
+decision_results <- evaluation$decision_results
+primary_threshold <- thresholds$threshold[thresholds$model_key == primary_key]
+default_threshold <- evaluation$metadata$default_threshold
+stopifnot(length(primary_threshold) == 1L, is.finite(primary_threshold),
+          primary_threshold >= 0, primary_threshold <= 1,
+          identical(default_threshold, 0.5))
+
+test_predictions <- evaluation$test_predictions
+required_predictions <- c("model_key", "candidate_id", "spec_id", "tweet_id",
+                          "text_group", "truth", "p_negative", "nonzero_features",
+                          "policy_threshold", "predicted_label",
+                          "predicted_default", "error_type")
+stopifnot(all(required_predictions %in% names(test_predictions)),
+          !anyDuplicated(test_predictions[c("model_key", "tweet_id")]),
+          setequal(test_predictions$model_key, c(names(workflows), "baseline")),
+          nrow(test_predictions) == n_test * (length(workflows) + 1L))
+
+pred <- test_predictions[test_predictions$model_key == primary_key, , drop = FALSE]
+pred <- pred[match(test$tweet_id, pred$tweet_id), , drop = FALSE]
+stopifnot(
+  identical(pred$tweet_id, test$tweet_id),
+  all(pred$truth == test$Negative), all(pred$text_group == test$text_group),
+  all(pred$candidate_id == primary_id),
+  all(pred$spec_id == primary$selected_spec$spec_id),
+  all(is.finite(pred$p_negative) & pred$p_negative >= 0 & pred$p_negative <= 1),
+  all(is.finite(pred$nonzero_features) & pred$nonzero_features >= 0),
+  all(pred$policy_threshold == primary_threshold)
+)
+
+event <- pred$truth == event_level
+flag <- pred$p_negative >= primary_threshold
+flag_default <- pred$p_negative >= default_threshold
+expected_error <- ifelse(event & flag, "TP", ifelse(event, "FN",
+                                  ifelse(flag, "FP", "TN")))
+stopifnot(
+  all(pred$predicted_label == ifelse(flag, "Negative", "Non-negative")),
+  all(pred$predicted_default == ifelse(flag_default, "Negative", "Non-negative")),
+  all(pred$error_type == expected_error)
+)
+
+primary_rank <- rank_results[rank_results$model_key == primary_key, , drop = FALSE]
+baseline_rank <- rank_results[rank_results$model_key == "baseline", , drop = FALSE]
+locked <- decision_results[decision_results$model_key == primary_key &
+                             decision_results$policy == "OOF-selected", , drop = FALSE]
+default <- decision_results[decision_results$model_key == primary_key &
+                              decision_results$policy == "Default 0.50", , drop = FALSE]
+ap_ci <- evaluation$bootstrap_summary[
+  evaluation$bootstrap_summary$model_key == primary_key &
+    evaluation$bootstrap_summary$metric == "AP", , drop = FALSE]
+stopifnot(nrow(primary_rank) == 1L, nrow(baseline_rank) == 1L,
+          nrow(locked) == 1L, nrow(default) == 1L, nrow(ap_ci) == 1L,
+          identical(locked$threshold, primary_threshold),
+          identical(default$threshold, default_threshold))
+
+confusion_counts <- function(actual, flagged) {
+  c(TP = sum(actual & flagged), FP = sum(!actual & flagged),
+    TN = sum(!actual & !flagged), FN = sum(actual & !flagged))
+}
+for (policy in list(list(row = locked, flagged = flag),
+                    list(row = default, flagged = flag_default))) {
+  observed <- confusion_counts(event, policy$flagged)
+  stored <- as.numeric(unlist(policy$row[names(observed)], use.names = FALSE))
+  stopifnot(all(unname(observed) == stored))
+}
+
+rank_display <- data.frame(
+  Model = unname(model_labels[rank_results$model_key]),
+  Role = ifelse(rank_results$model_key == primary_key, "Primary",
+                ifelse(rank_results$model_key == "baseline", "Reference",
+                       "Family benchmark")),
+  CV_AP = rank_results$cv_mean_ap,
+  Holdout_AP = rank_results$test_ap,
+  ROC_AUC = rank_results$test_auc,
+  Brier = rank_results$test_brier
+)
+show_table(rank_display, "Saved cross-validation and reserved-holdout results.")
+
+policy_display <- data.frame(
+  Policy = c("0.50 reference", "OOF-selected F2"),
+  Threshold = c(default$threshold, locked$threshold),
+  TP = c(default$TP, locked$TP), FP = c(default$FP, locked$FP),
+  FN = c(default$FN, locked$FN), TN = c(default$TN, locked$TN),
+  Precision = pct(c(default$precision, locked$precision)),
+  Recall = pct(c(default$recall, locked$recall)),
+  Review_rate = pct(c(default$review_rate, locked$review_rate)),
+  F2 = c(default$f2, locked$f2)
+)
+show_table(policy_display, "Primary workflow under the two established decision policies.", 4L)
+```
+
+On the `r n_test` held-out posts, the primary workflow achieves AP of **`r num(primary_rank$test_ap)`**, ROC-AUC of **`r num(primary_rank$test_auc)`**, and Brier score of `r num(primary_rank$test_brier)`. The AP difference relative to the prevalence reference is `r num(primary_rank$test_ap - baseline_rank$test_ap)`, and the group-bootstrap 95% interval for AP is `r num(ap_ci$lower_95)`–`r num(ap_ci$upper_95)`.
+
+At the selected cutoff of `r num(primary_threshold, 4)`, the system flags `r locked$flagged_n` messages, including `r locked$TP` actual negative posts and `r locked$FP` comparison posts. Recall is `r pct(locked$recall)` and precision is `r pct(locked$precision)`. These observed decisions define the cases examined in the following sections.
+
+# Lexical interpretation of the fitted models
+
+## Recover the fitted lexical space
+
+Each workflow associates its internal numeric feature identifiers with a fitted dictionary. The dictionary provides the lexical term, n-gram order, training document frequency and IDF weight. Feature identifiers have meaning within their own fitted dictionary. Joining through the appropriate dictionary converts coefficients, split variables and model sensitivities into interpretable consumer-language features.
+
+The primary workflow's saved feature transformation is applied to the existing training and test streams. The prediction function is recovered from the saved closure, preserving the same classifier and weighting conventions. A numerical replay of the holdout probabilities verifies the interpretation interface.
+
+```{r recover-feature-space}
+predictor_env <- environment(model_bundle$predict_workflow)
+feature_pipeline <- get("feature_pipeline", envir = predictor_env, inherits = FALSE)
+model_engine <- get("model_engine", envir = predictor_env, inherits = FALSE)
+stopifnot(is.function(feature_pipeline$transform),
+          is.function(model_engine$predict_probability))
+
+for (key in names(workflows)) {
+  w <- workflows[[key]]
+  dictionary <- w$feature_fit$vocabulary
+  stopifnot(
+    identical(w$model_key, key),
+    identical(w$feature_fit$fit_ids, train$tweet_id),
+    identical(w$model_fit$event_level, event_level),
+    identical(w$model_fit$feature_ids, dictionary$feature_id),
+    all(c("feature_id", "term", "ngram_order", "document_frequency", "idf") %in%
+          names(dictionary)),
+    !anyDuplicated(dictionary$feature_id), !anyDuplicated(dictionary$term),
+    all(dictionary$document_frequency >= w$feature_fit$min_df),
+    all(dictionary$document_frequency <= n_train)
+  )
+}
+
+vocabulary <- primary$feature_fit$vocabulary
+input_columns <- c("tweet_id", "token_stream", "stemmed_stream")
+weighting <- primary$selected_spec$weighting
+stopifnot(weighting %in% c("count", "tfidf"))
+X_train_count <- feature_pipeline$transform(train[input_columns],
+                                           primary$feature_fit)
+X_test_count <- feature_pipeline$transform(test[input_columns],
+                                          primary$feature_fit)
+
+X_train <- X_train_count[[weighting]]
+X_test <- X_test_count[[weighting]]
+stopifnot(
+  inherits(X_train, "sparseMatrix"), inherits(X_test, "sparseMatrix"),
+  identical(rownames(X_train), as.character(train$tweet_id)),
+  identical(rownames(X_test), as.character(test$tweet_id)),
+  identical(colnames(X_train), vocabulary$feature_id),
+  identical(colnames(X_test), vocabulary$feature_id),
+  all(as.integer(Matrix::colSums(X_train_count$count > 0)) ==
+        vocabulary$document_frequency),
+  all(as.integer(Matrix::rowSums(X_test != 0)) == pred$nonzero_features)
+)
+
+predict_matrix <- function(x) {
+  probability <- model_engine$predict_probability(primary$model_fit, x)
+  stopifnot(length(probability) == nrow(x),
+            all(is.finite(probability)),
+            all(probability >= 0 & probability <= 1))
+  as.numeric(probability)
+}
+
+p_train <- predict_matrix(X_train)
+p_test_replay <- predict_matrix(X_test)
+replay_error <- max(abs(p_test_replay - pred$p_negative))
+stopifnot(replay_error <= 1e-10)
+
+dictionary_summary <- data.frame(
+  Selected_model = primary_name,
+  Representation = primary$selected_spec$spec_id,
+  Weighting = weighting,
+  Lexical_features = nrow(vocabulary),
+  Unigrams = sum(vocabulary$ngram_order == 1L),
+  Bigrams = sum(vocabulary$ngram_order == 2L),
+  Minimum_training_DF = primary$feature_fit$min_df
+)
+show_table(dictionary_summary, "Primary workflow's full-training dictionary.")
+```
+
+The interpretation uses `r nrow(vocabulary)` fitted lexical features, including `r sum(vocabulary$ngram_order == 1L)` unigrams and `r sum(vocabulary$ngram_order == 2L)` bigrams. Each feature has support from at least `r primary$feature_fit$min_df` training observations. The maximum difference between the recovered and saved holdout scores is `r format(replay_error, scientific = TRUE, digits = 3L)`, establishing numerical agreement with the evaluation.
+
+## Model-specific lexical evidence
+
+The project summarizes each fitted model family's native interpretation measure.
+
+- **Penalized logistic regression:** the fitted coefficient represents the change in log odds of Negative per unit of the corresponding feature, holding the remaining coordinates fixed. Positive coefficients increase the estimated negative probability. Regularization shrinks coefficients, and a zero coefficient corresponds to an inactive coordinate at the selected penalty.
+- **CART:** variable importance aggregates the improvement associated with splits, including surrogate-split contributions where applicable. The number of primary splits adds context about the use of a term in the fitted decision tree.
+- **Random forest:** the fitted permutation-importance measure summarizes prediction degradation when a feature is permuted in out-of-bag observations. Positive importance indicates predictive support in the fitted forest; the value may be negative because of sampling variation.
+
+Each measure has its own units and model-specific meaning. The tables display the leading terms within each family's selected vocabulary.
+
+```{r native-importance}
+# Align named native statistics to the workflow's exact dictionary.
+align_named <- function(values, ids, default = 0) {
+  out <- rep(default, length(ids))
+  if (length(values)) {
+    stopifnot(!is.null(names(values)), !anyDuplicated(names(values)),
+              all(names(values) %in% ids), all(is.finite(values)))
+    out[match(names(values), ids)] <- as.numeric(values)
+  }
+  out
+}
+
+native_importance <- do.call(rbind, lapply(names(workflows), function(key) {
+  w <- workflows[[key]]
+  d <- w$feature_fit$vocabulary
+  fit <- w$model_fit$estimator
+  ids <- d$feature_id
+
+  if (key == "logistic") {
+    lambda <- w$model_fit$config$lambda
+    lambda_index <- which.min(abs(fit$lambda - lambda))
+    stopifnot(length(lambda) == 1L, is.finite(lambda),
+              abs(fit$lambda[lambda_index] - lambda) <= 1e-10 * max(1, abs(lambda)))
+    coefficients <- fit$beta[, lambda_index, drop = FALSE]
+    stopifnot(identical(rownames(coefficients), ids))
+    value <- as.numeric(coefficients)
+    score <- abs(value)
+    measure <- "Signed coefficient"
+    split_n <- rep(NA_integer_, length(ids))
+  } else if (key == "cart") {
+    value <- align_named(fit$variable.importance, ids)
+    score <- value
+    measure <- "Split importance"
+    vars <- as.character(fit$frame$var)
+    vars <- vars[vars != "<leaf>"]
+    stopifnot(all(vars %in% ids))
+    split_n <- as.integer(table(factor(vars, levels = ids)))
+  } else {
+    stopifnot(length(fit$variable.importance) == length(ids))
+    value <- align_named(fit$variable.importance, ids)
+    score <- value
+    measure <- "OOB permutation importance"
+    split_n <- rep(NA_integer_, length(ids))
+  }
+
+  data.frame(
+    model_key = key, spec_id = w$selected_spec$spec_id,
+    feature_id = ids, term = d$term, train_df = d$document_frequency,
+    measure = measure, value = value, ranking_score = score,
+    split_n = split_n, stringsAsFactors = FALSE
+  )
+}))
+rownames(native_importance) <- NULL
+
+native_top <- do.call(rbind, lapply(names(workflows), function(key) {
+  a <- native_importance[native_importance$model_key == key, , drop = FALSE]
+  active <- if (key == "cart") a$ranking_score > 0 else
+    if (key == "logistic") a$ranking_score > 1e-12 else rep(TRUE, nrow(a))
+  a <- a[active, , drop = FALSE]
+  a <- a[order(-a$ranking_score, -a$train_df, a$term, method = "radix"), ]
+  head(a, 8L)
+}))
+
+if (nrow(native_top)) {
+  native_display <- data.frame(
+    Model = unname(model_labels[native_top$model_key]),
+    Term = native_top$term, Train_DF = native_top$train_df,
+    Measure = native_top$measure, Value = native_top$value,
+    CART_primary_splits = ifelse(is.na(native_top$split_n), "", native_top$split_n)
+  )
+  show_table(native_display, "Leading native lexical statistics within each fitted model.", 4L)
+}
+
+native_primary <- native_top[native_top$model_key == primary_key, , drop = FALSE]
+native_description <- if (nrow(native_primary)) {
+  paste0("The leading native features of the primary workflow include ",
+         paste(head(native_primary$term, 3L), collapse = ", "), ".")
+} else {
+  "The primary workflow has an intercept-only or root-node structure at its selected complexity."
+}
+```
+
+`r native_description` The native statistics reveal the features that enter the fitted classifier's decision structure. Directional interpretation is particularly useful for understanding whether specific terms raise or lower the estimated probability of negative sentiment.
+
+## Directional feature sensitivity
+
+The project uses a common probability-based perturbation to measure how the primary model responds to a represented feature. For training document $i$, let $x_i$ denote its fitted feature vector, and $x_i^{(-j)}$ denote the same vector with coordinate $j$ set to zero. The model response to feature $j$ is
+
+$$
+\Delta_{ij}=\hat p(x_i)-\hat p(x_i^{(-j)}).
+$$
+
+Every calculation uses the fitted model. The procedure examines the training documents in which the feature occurs. For a TF-IDF representation, all other coordinates retain their existing normalized weights. This coordinate perturbation describes the model's sensitivity to a feature in its current representation.
+
+For each term, the report calculates the mean signed change and the mean absolute change:
+
+$$
+S_j=\frac{1}{n_j}\sum_{i:x_{ij}>0}\Delta_{ij},
+\qquad
+A_j=\frac{1}{n_j}\sum_{i:x_{ij}>0}|\Delta_{ij}|.
+$$
+
+The signed mean describes direction; the absolute mean describes average magnitude. The same fitted dictionary supplies the feature's training document frequency and observed class-specific document coverage. These are conditional model responses and descriptive associations within the historical training sample.
+
+```{r global-feature-sensitivity}
+feature_response <- function(x, p, j) {
+  rows <- which(as.vector(x[, j]) > 0)
+  if (!length(rows)) return(numeric(0))
+  modified <- x[rows, , drop = FALSE]
+  modified[, j] <- 0
+  modified <- Matrix::drop0(modified)
+  stopifnot(identical(colnames(modified), colnames(x)),
+            identical(rownames(modified), rownames(x)[rows]))
+  p[rows] - predict_matrix(modified)
+}
+
+train_event <- train$Negative == event_level
+train_neg_n <- sum(train_event)
+train_comp_n <- sum(!train_event)
+
+sensitivity <- do.call(rbind, lapply(seq_len(ncol(X_train)), function(j) {
+  present <- as.vector(X_train[, j]) > 0
+  delta <- feature_response(X_train, p_train, j)
+  stopifnot(length(delta) == sum(present), length(delta) > 0L,
+            all(is.finite(delta)), all(abs(delta) <= 1 + 1e-12))
+
+  data.frame(
+    feature_id = vocabulary$feature_id[j],
+    term = vocabulary$term[j],
+    order = vocabulary$ngram_order[j],
+    train_df = sum(present),
+    negative_df = sum(present & train_event),
+    comparison_df = sum(present & !train_event),
+    negative_coverage = sum(present & train_event) / train_neg_n,
+    comparison_coverage = sum(present & !train_event) / train_comp_n,
+    mean_delta = mean(delta),
+    mean_abs_delta = mean(abs(delta)),
+    positive_share = mean(delta > 1e-12),
+    negative_share = mean(delta < -1e-12),
+    stringsAsFactors = FALSE
+  )
+}))
+stopifnot(all(sensitivity$train_df == vocabulary$document_frequency),
+          all(abs(sensitivity$mean_delta) <= sensitivity$mean_abs_delta + 1e-12))
+
+sensitivity <- sensitivity[order(-sensitivity$mean_abs_delta,
+                                 -sensitivity$train_df, sensitivity$term,
+                                 method = "radix"), ]
+rownames(sensitivity) <- NULL
+leading <- head(sensitivity, 15L)
+leading$Direction <- ifelse(
+  leading$mean_delta > 1e-12, "Raises negative probability",
+  ifelse(leading$mean_delta < -1e-12, "Lowers negative probability",
+         "Balanced / zero mean")
+)
+
+sensitivity_display <- data.frame(
+  Term = leading$term, Ngram = leading$order, Training_DF = leading$train_df,
+  Negative_coverage = pct(leading$negative_coverage),
+  Comparison_coverage = pct(leading$comparison_coverage),
+  Mean_change = pp(leading$mean_delta),
+  Mean_absolute_pp = 100 * leading$mean_abs_delta,
+  Share_raising_score = pct(leading$positive_share)
+)
+show_table(sensitivity_display, "Leading features by mean absolute probability sensitivity.", 2L)
+
+leading_response_text <- if (leading$mean_abs_delta[1L] > 1e-12) {
+  paste0("The strongest average absolute feature response belongs to ",
+         leading$term[1L], ", with a mean absolute change of ",
+         num(100 * leading$mean_abs_delta[1L], 2), " percentage points among ",
+         leading$train_df[1L], " training posts containing the term. Its signed mean is ",
+         pp(leading$mean_delta[1L]), ".")
+} else {
+  "All individual lexical coordinates produce a zero probability response under the fitted perturbation."
+}
+```
+
+`r leading_response_text` The class-coverage columns show how frequently the same representation occurs in each outcome group.
+
+A feature can show different responses across documents because the fitted tree-based classifiers allow interactions and the probability transformation of logistic regression depends on the baseline score. The mean absolute change therefore complements the signed mean.
+
+```{r plot-feature-sensitivity, fig.height=6.2}
+leading$Term <- factor(leading$term, levels = rev(leading$term))
+
+ggplot(leading, aes(mean_delta * 100, Term, fill = Direction)) +
+  geom_vline(xintercept = 0, color = "#87959B", linewidth = 0.6) +
+  geom_col(width = 0.68) +
+  scale_fill_manual(values = palette_direction) +
+  labs(title = "Directional lexical sensitivity of the primary workflow",
+       subtitle = "15 features with greatest mean absolute response; training posts containing each term",
+       x = "Mean probability change (percentage points)", y = NULL, fill = NULL)
+```
+
+```{r directional-summary}
+positive_terms <- sensitivity[sensitivity$mean_delta > 1e-12, , drop = FALSE]
+negative_terms <- sensitivity[sensitivity$mean_delta < -1e-12, , drop = FALSE]
+positive_terms <- head(positive_terms[order(-positive_terms$mean_delta,
+                                            -positive_terms$train_df,
+                                            positive_terms$term), ], 5L)
+negative_terms <- head(negative_terms[order(negative_terms$mean_delta,
+                                            -negative_terms$train_df,
+                                            negative_terms$term), ], 5L)
+direction_text <- function(rows, direction) {
+  if (!nrow(rows)) return(paste("The fitted model has zero features with a", direction, "mean response."))
+  paste0("The largest ", direction, " mean responses include ",
+         paste(paste0(rows$term, " (", pp(rows$mean_delta), ")"), collapse = ", "),
+         ".")
+}
+```
+
+`r direction_text(positive_terms, "positive")` `r direction_text(negative_terms, "negative")` These fitted lexical responses provide a compact view of the expressions that influence the screening score. The surrounding language in the original posts is examined below to interpret their practical significance.
+
+# Holdout error analysis
+
+## Classification outcomes and original annotations
+
+The error analysis joins the fixed holdout decisions to the original average human sentiment scores and the cleaned text. The four confusion outcomes represent distinct review decisions: true positives are captured negative feedback, false negatives are missed negative feedback, false positives are comparison messages sent for review, and true negatives are comparison messages kept outside the review queue.
+
+```{r holdout-error-data}
+audit_index <- match(pred$tweet_id, audited$tweet_id)
+clean_index <- match(pred$tweet_id, cleaned$tweet_id)
+stopifnot(!anyNA(audit_index), !anyNA(clean_index))
+
+errors <- data.frame(
+  tweet_id = pred$tweet_id,
+  text_group = pred$text_group,
+  truth = pred$truth,
+  p_negative = pred$p_negative,
+  predicted = pred$predicted_label,
+  error_type = pred$error_type,
+  Avg = audited$Avg[audit_index],
+  Tweet = audited$Tweet[audit_index],
+  clean_text = cleaned$clean_text[clean_index],
+  clean_tokens = cleaned$clean_token_count[clean_index],
+  nonzero_features = pred$nonzero_features,
+  margin = pred$p_negative - primary_threshold,
+  stringsAsFactors = FALSE
+)
+
+stopifnot(
+  identical(errors$tweet_id, test$tweet_id),
+  all(errors$truth == ifelse(errors$Avg <= -1, "Negative", "Non-negative")),
+  all(errors$text_group == test$text_group),
+  all(errors$error_type %in% error_levels)
+)
+
+error_profile <- do.call(rbind, lapply(error_levels, function(kind) {
+  sub <- errors[errors$error_type == kind, , drop = FALSE]
+  data.frame(
+    Outcome = unname(error_labels[kind]), Posts = nrow(sub),
+    Text_groups = length(unique(sub$text_group)),
+    Mean_Avg = if (nrow(sub)) mean(sub$Avg) else NA_real_,
+    Mean_probability = if (nrow(sub)) mean(sub$p_negative) else NA_real_,
+    Median_clean_tokens = if (nrow(sub)) median(sub$clean_tokens) else NA_real_,
+    Median_features = if (nrow(sub)) median(sub$nonzero_features) else NA_real_,
+    Zero_feature_posts = sum(sub$nonzero_features == 0)
+  )
+}))
+show_table(error_profile, "Annotation strength and lexical coverage by confusion outcome.")
+```
+
+The primary policy produces `r locked$FN` false negatives and `r locked$FP` false positives. Among missed negative posts, `r sum(errors$error_type == "FN" & errors$nonzero_features == 0)` have zero represented features; among comparison messages sent for review, `r sum(errors$error_type == "FP" & errors$nonzero_features == 0)` have zero represented features. The recorded average ratings and median feature counts describe the language and annotation characteristics of each outcome group.
+
+```{r plot-annotation-scores, fig.height=4.7}
+errors$Outcome <- factor(unname(error_labels[errors$error_type]),
+                         levels = unname(error_labels[error_levels]))
+
+ggplot(errors, aes(Avg, p_negative, color = Outcome)) +
+  geom_vline(xintercept = -1, linetype = "dashed", color = "#87959B",
+             linewidth = 0.6) +
+  geom_hline(yintercept = primary_threshold, linetype = "dashed",
+             color = "#87959B", linewidth = 0.6) +
+  geom_point(alpha = 0.70, size = 2.4) +
+  scale_color_manual(values = c("False negative" = "#B44740",
+                                "False positive" = "#DDA461",
+                                "True positive" = "#4D8A73",
+                                "True negative" = "#527A91")) +
+  scale_x_continuous(breaks = seq(-2, 2, 0.5), limits = c(-2, 2)) +
+  scale_y_continuous(limits = c(0, 1), labels = function(x) pct(x, 0)) +
+  labs(title = "Annotation strength and fitted decision scores",
+       subtitle = "Vertical line: observed label cutoff; horizontal line: locked decision threshold",
+       x = "Average human sentiment rating", y = "Predicted negative probability",
+       color = NULL)
+```
+
+The two decision boundaries divide the plot into the four confusion outcomes. Posts positioned close to the observed rating cutoff have similar average annotation scores, while their predicted values may vary with the represented language. Points far from the decision threshold provide useful examples of confident classification errors.
+
+## Error patterns by lexical support and rating proximity
+
+The project uses fixed descriptive groups based on the number of represented features and the distance of the annotation score from -1. Feature coverage is grouped into zero features, one or two features, and at least three features. Rating proximity uses a 0.2-point band around the label cutoff, matching one increment on the observed average-rating scale.
+
+Within each group, the false-negative rate is the fraction of actual negative posts missed, and the false-positive rate is the fraction of comparison posts flagged. Class-specific denominators and sample sizes remain visible because some groups may contain relatively few observations.
+
+```{r error-strata}
+coverage_levels <- c("Zero features", "1–2 features", "3+ features")
+errors$coverage_band <- factor(
+  ifelse(errors$nonzero_features == 0, "Zero features",
+         ifelse(errors$nonzero_features <= 2, "1–2 features", "3+ features")),
+  levels = coverage_levels
+)
+proximity_levels <- c("Within 0.2 of cutoff", "Beyond 0.2 of cutoff")
+errors$rating_band <- factor(
+  ifelse(abs(errors$Avg + 1) <= 0.2 + 1e-10, proximity_levels[1L],
+         proximity_levels[2L]),
+  levels = proximity_levels
+)
+
+profile_strata <- function(group, levels_group, dimension) {
+  do.call(rbind, lapply(levels_group, function(level) {
+    z <- errors[as.character(group) == level, , drop = FALSE]
+    neg_n <- sum(z$truth == event_level)
+    comp_n <- sum(z$truth != event_level)
+    fn <- sum(z$error_type == "FN")
+    fp <- sum(z$error_type == "FP")
+    data.frame(
+      Dimension = dimension, Group = level, Posts = nrow(z),
+      Negative_n = neg_n, FN = fn, FNR = safe_ratio(fn, neg_n),
+      Comparison_n = comp_n, FP = fp, FPR = safe_ratio(fp, comp_n),
+      stringsAsFactors = FALSE
+    )
+  }))
+}
+coverage_profile <- profile_strata(errors$coverage_band, coverage_levels,
+                                   "Lexical support")
+rating_profile <- profile_strata(errors$rating_band, proximity_levels,
+                                 "Annotation proximity")
+strata <- rbind(coverage_profile, rating_profile)
+stopifnot(
+  sum(coverage_profile$Posts) == n_test,
+  sum(rating_profile$Posts) == n_test,
+  sum(coverage_profile$FN) == locked$FN,
+  sum(rating_profile$FN) == locked$FN,
+  sum(coverage_profile$FP) == locked$FP,
+  sum(rating_profile$FP) == locked$FP
+)
+strata_display <- strata
+strata_display$FNR <- pct(strata$FNR)
+strata_display$FPR <- pct(strata$FPR)
+show_table(strata_display, "Class-specific holdout error rates by coverage and annotation proximity.")
+```
+
+```{r plot-error-strata, fig.height=5.3}
+strata_long <- rbind(
+  data.frame(Dimension = strata$Dimension, Group = strata$Group,
+             Rate = strata$FNR, Denominator = strata$Negative_n,
+             Metric = "False-negative rate"),
+  data.frame(Dimension = strata$Dimension, Group = strata$Group,
+             Rate = strata$FPR, Denominator = strata$Comparison_n,
+             Metric = "False-positive rate")
+)
+strata_long <- strata_long[is.finite(strata_long$Rate), , drop = FALSE]
+strata_long$Group <- factor(strata_long$Group,
+                            levels = rev(c(coverage_levels, proximity_levels)))
+ggplot(strata_long, aes(Rate, Group, fill = Metric)) +
+  geom_col(width = 0.60) +
+  geom_text(aes(label = paste0("n=", Denominator)), hjust = -0.12, size = 3.2) +
+  facet_grid(Dimension ~ Metric, scales = "free_y", space = "free_y") +
+  scale_fill_manual(values = c("False-negative rate" = "#B44740",
+                               "False-positive rate" = "#DDA461"),
+                    guide = "none") +
+  scale_x_continuous(breaks = seq(0, 1, 0.25), limits = c(0, 1.20),
+                     labels = function(x) pct(x, 0)) +
+  labs(title = "Error rates across lexical and annotation strata",
+       subtitle = "Labels give class-specific denominators for each rate",
+       x = "Error rate within observed class", y = NULL)
+```
+
+```{r interpret-strata}
+rate_description <- function(table, rate_col, count_col, name) {
+  eligible <- table[is.finite(table[[rate_col]]), , drop = FALSE]
+  if (!nrow(eligible)) return(paste("The", name, "has an undefined denominator in these groups."))
+  row <- eligible[order(-eligible[[rate_col]], -eligible[[count_col]],
+                        eligible$Group), , drop = FALSE][1L, ]
+  paste0("The highest observed ", name, " occurs in the ", row$Group,
+         " group (", pct(row[[rate_col]]), "; denominator = ",
+         row[[count_col]], ").")
+}
+```
+
+`r rate_description(coverage_profile, "FNR", "Negative_n", "coverage-stratified false-negative rate")` `r rate_description(rating_profile, "FNR", "Negative_n", "annotation-stratified false-negative rate")` These comparisons identify categories that warrant human review or further linguistic investigation. The denominators establish the empirical support for each observed difference.
+
+## Read representative classification cases
+
+Individual messages add context to the aggregate error measures. The case-selection rule takes the largest absolute score margin and, where a second distinct text group exists, the smallest absolute margin within each error category. One high-margin correct case per outcome provides a point of comparison. Stable tweet IDs resolve remaining ties. Each displayed category contributes an illustrative case set, with repeated text groups represented once within that category.
+
+Twitter handles and web addresses in the displayed text are replaced with placeholders. Original source strings remain available through the audited data.
+
+```{r select-cases}
+select_cases <- function(kind, limit = 2L) {
+  pool <- errors[errors$error_type == kind, , drop = FALSE]
+  if (!nrow(pool)) return(pool)
+  greatest <- pool[order(-abs(pool$margin), pool$tweet_id), , drop = FALSE][1L, ]
+  greatest$Selection <- "Largest score margin"
+  if (limit == 1L) return(greatest)
+  remaining <- pool[pool$text_group != greatest$text_group, , drop = FALSE]
+  if (!nrow(remaining)) return(greatest)
+  nearest <- remaining[order(abs(remaining$margin), remaining$tweet_id),
+                       , drop = FALSE][1L, ]
+  nearest$Selection <- "Nearest margin in another text group"
+  rbind(greatest, nearest)
+}
+case_sets <- lapply(error_levels, function(kind) {
+  z <- select_cases(kind, if (kind %in% c("FN", "FP")) 2L else 1L)
+  if (nrow(z)) z else NULL
+})
+cases <- do.call(rbind, case_sets)
+rownames(cases) <- NULL
+stopifnot(nrow(cases) > 0L,
+          !anyDuplicated(cases[c("error_type", "text_group")]),
+          all(cases$tweet_id %in% evaluation$holdout_ids))
+
+display_tweet <- function(x) {
+  x <- gsub("https?://[^[:space:]]+|www\\.[^[:space:]]+", "[URL]", x,
+            ignore.case = TRUE, perl = TRUE)
+  x <- gsub("@[[:alnum:]_]+", "[USER]", x, perl = TRUE)
+  trimws(gsub("[[:space:]]+", " ", x))
+}
+case_display <- data.frame(
+  ID = cases$tweet_id,
+  Outcome = unname(error_labels[cases$error_type]),
+  Selection = cases$Selection,
+  Avg = cases$Avg,
+  Probability = num(cases$p_negative, 4),
+  Margin = pp(cases$margin, 2),
+  Features = cases$nonzero_features,
+  Tweet = display_tweet(cases$Tweet),
+  stringsAsFactors = FALSE
+)
+show_table(case_display, "Illustrative holdout cases from the original tweet text.")
+```
+
+The case table contains `r sum(cases$error_type == "FN")` missed negative examples and `r sum(cases$error_type == "FP")` incorrectly flagged comparison examples, alongside correctly classified messages. High-margin errors reveal language for which the fitted score strongly favors the opposite decision. Near-boundary errors show messages for which a small difference in the operational score changes the assignment.
+
+## Local feature sensitivity for the cases
+
+The same coordinate perturbation used for global interpretation can explain the response of an individual message. Each represented term is set to zero separately; the fitted score is recomputed with all remaining feature coordinates unchanged. The largest positive and negative changes show which represented lexical features raise or lower the score in that specific context. The response is measured in probability percentage points, so its magnitude can be compared with the case's distance from the chosen threshold.
+
+```{r local-feature-sensitivity}
+local_response <- function(id) {
+  i <- match(id, test$tweet_id)
+  stopifnot(length(i) == 1L, !is.na(i))
+  row <- X_test[i, , drop = FALSE]
+  active <- which(as.numeric(row[1L, ]) > 0)
+  if (!length(active)) {
+    return(data.frame(tweet_id = integer(0), feature_id = character(0),
+                      term = character(0), delta = numeric(0)))
+  }
+  results <- vapply(active, function(j) {
+    modified <- row
+    modified[, j] <- 0
+    modified <- Matrix::drop0(modified)
+    p_test_replay[i] - predict_matrix(modified)[1L]
+  }, numeric(1))
+  data.frame(tweet_id = id,
+             feature_id = vocabulary$feature_id[active],
+             term = vocabulary$term[active],
+             delta = results, stringsAsFactors = FALSE)
+}
+case_responses <- do.call(rbind, lapply(cases$tweet_id, local_response))
+stopifnot(all(is.finite(case_responses$delta)),
+          all(abs(case_responses$delta) <= 1 + 1e-12))
+
+format_terms <- function(z, positive = TRUE) {
+  z <- z[if (positive) z$delta > 1e-12 else z$delta < -1e-12,
+         , drop = FALSE]
+  if (!nrow(z)) return("—")
+  z <- head(z[order(-abs(z$delta), z$term), , drop = FALSE], 3L)
+  paste0(z$term, " (", pp(z$delta, 2), ")", collapse = "; ")
+}
+
+case_explanations <- do.call(rbind, lapply(seq_len(nrow(cases)), function(i) {
+  id <- cases$tweet_id[i]
+  z <- case_responses[case_responses$tweet_id == id, , drop = FALSE]
+  stopifnot(nrow(z) == cases$nonzero_features[i])
+  changed <- sum(abs(z$delta) > 1e-12)
+  data.frame(
+    ID = id, Outcome = unname(error_labels[cases$error_type[i]]),
+    Score = num(cases$p_negative[i], 4),
+    Represented_terms = nrow(z), Responsive_terms = changed,
+    Score_raising_terms = format_terms(z, TRUE),
+    Score_lowering_terms = format_terms(z, FALSE),
+    stringsAsFactors = FALSE
+  )
+}))
+show_table(case_explanations, "Case-level lexical responses in probability percentage points.")
+
+case_sentence <- function(kind, examples, responses) {
+  z <- examples[examples$error_type == kind, , drop = FALSE]
+  if (!nrow(z)) return(paste0("The holdout contains zero ", tolower(error_labels[kind]), " cases."))
+  row <- z[1L, , drop = FALSE]
+  effects <- responses[responses$tweet_id == row$tweet_id, , drop = FALSE]
+  effects <- effects[abs(effects$delta) > 1e-12, , drop = FALSE]
+  if (!nrow(effects)) {
+    return(paste0("Case ", row$tweet_id, " (", tolower(error_labels[kind]),
+                  ") has a score of ", num(row$p_negative, 3),
+                  " and zero responsive lexical coordinates under the perturbation."))
+  }
+  strongest <- effects[order(-abs(effects$delta), effects$term), , drop = FALSE][1L, ]
+  paste0("Case ", row$tweet_id, " (", tolower(error_labels[kind]),
+         ") has a score of ", num(row$p_negative, 3),
+         "; its strongest individual lexical response is ",
+         strongest$term, " (", pp(strongest$delta, 2), ").")
+}
+```
+
+`r case_sentence("FN", cases, case_responses)` `r case_sentence("FP", cases, case_responses)` Reading these messages alongside the feature responses helps identify instances of contextual language, ambiguity and sparse lexical support. The probability changes describe the fitted response to individual coordinates. Interactions and correlated n-grams can make their combined effect different from the sum of separate responses.
+
+# Marketing implications and screening policy
+
+## Detection and review capacity
+
+The estimated negative probabilities support a ranked review queue for brand-feedback monitoring. The selected F2 threshold represents a recall-oriented operating policy. The observed confusion counts provide a basis for estimating the resource implications of operating that policy at the historical sample's class mix.
+
+The report translates both evaluated policies into expected counts per 1,000 posts at the observed holdout composition. Each count is the corresponding observed fraction multiplied by 1,000. The calculation gives a common planning scale and retains the observed relationship between detected negative messages, unnecessary review flags and missed negative feedback.
+
+```{r workload-implications}
+scale_n <- 1000
+policy_workload <- do.call(rbind, lapply(
+  list(list(name = "0.50 reference", result = default),
+       list(name = "OOF-selected F2", result = locked)), function(z) {
+    a <- z$result
+    data.frame(
+      Policy = z$name,
+      Review_flags_per_1000 = scale_n * a$flagged_n / n_test,
+      Captured_negatives_per_1000 = scale_n * a$TP / n_test,
+      Comparison_flags_per_1000 = scale_n * a$FP / n_test,
+      Missed_negatives_per_1000 = scale_n * a$FN / n_test
+    )
+  }))
+show_table(policy_workload, "Screening workload per 1,000 posts at observed holdout composition.", 1L)
+
+workload_long <- rbind(
+  data.frame(Policy = policy_workload$Policy,
+             Outcome = "Captured negative", Count = policy_workload$Captured_negatives_per_1000),
+  data.frame(Policy = policy_workload$Policy,
+             Outcome = "Comparison flagged", Count = policy_workload$Comparison_flags_per_1000),
+  data.frame(Policy = policy_workload$Policy,
+             Outcome = "Missed negative", Count = policy_workload$Missed_negatives_per_1000)
+)
+workload_long$Policy <- factor(workload_long$Policy,
+                                levels = c("0.50 reference", "OOF-selected F2"))
+workload_long$Outcome <- factor(workload_long$Outcome,
+                                levels = c("Captured negative", "Comparison flagged",
+                                           "Missed negative"))
+
+ggplot(workload_long, aes(Outcome, Count, fill = Policy)) +
+  geom_col(position = position_dodge(width = 0.75), width = 0.66) +
+  scale_fill_manual(values = c("0.50 reference" = "#87959B",
+                               "OOF-selected F2" = "#4D8A73")) +
+  labs(title = "Detection and review workload under the two fixed policies",
+       subtitle = "Counts scaled to 1,000 posts at the holdout's sentiment composition",
+       x = NULL, y = "Posts per 1,000", fill = NULL)
+```
+
+At the observed negative prevalence of `r pct(mean(event))`, the F2 policy corresponds to approximately **`r num(policy_workload$Review_flags_per_1000[2L], 0)` review flags per 1,000 posts**, including `r num(policy_workload$Captured_negatives_per_1000[2L], 0)` captured negatives and `r num(policy_workload$Comparison_flags_per_1000[2L], 0)` comparison flags. The reference policy corresponds to `r num(policy_workload$Review_flags_per_1000[1L], 0)` review flags and `r num(policy_workload$Captured_negatives_per_1000[1L], 0)` captured negatives. These quantities translate the model's classification performance into the review team's potential workload.
+
+## Decision trade-off
+
+A monitoring team can assign a cost $c_{FN}$ to missed negative feedback and $c_R$ to reviewing a flagged post. A simplified operational loss for a fixed policy is
+
+$$
+L = c_{FN}FN + c_R(TP+FP).
+$$
+
+This loss accounts for the review of every flagged message. Comparing the two evaluated policies gives
+
+$$
+L_{F2}-L_{0.50} = c_R\Delta \mathrm{Flags} - c_{FN}\Delta TP,
+$$
+
+where $\Delta$ denotes the selected F2 policy minus the 0.50 reference. When the selected policy increases detections and review workload, the implied break-even cost ratio is $\Delta\mathrm{Flags}/\Delta TP$. Business-specific review and missed-feedback costs can be applied to the observed counts when considering a deployment policy.
+
+```{r decision-tradeoff}
+delta_tp <- locked$TP - default$TP
+delta_flags <- locked$flagged_n - default$flagged_n
+delta_fp <- locked$FP - default$FP
+delta_fn <- locked$FN - default$FN
+stopifnot(delta_fn == -delta_tp, delta_flags == delta_tp + delta_fp)
+
+tradeoff <- data.frame(
+  Additional_detected_negatives = delta_tp,
+  Additional_review_flags = delta_flags,
+  Additional_comparison_flags = delta_fp,
+  Change_in_missed_negatives = delta_fn,
+  Break_even_missed_cost_to_review_cost = if (delta_tp > 0 && delta_flags > 0)
+    delta_flags / delta_tp else NA_real_
+)
+show_table(tradeoff, "Observed incremental decision trade-off on the holdout.")
+
+tradeoff_text <- if (delta_tp > 0 && delta_flags > 0) {
+  paste0("The F2 policy captures ", delta_tp, " additional negative posts and adds ",
+         delta_flags, " review flags. Its break-even missed-feedback to per-review cost ratio is ",
+         num(delta_flags / delta_tp, 2),
+         "; a larger ratio favors the F2 policy under the stated loss.")
+} else if (delta_tp >= 0 && delta_flags <= 0 &&
+           (delta_tp > 0 || delta_flags < 0)) {
+  "The F2 policy improves detection or reduces review volume while preserving the other outcome under the stated loss."
+} else if (delta_tp <= 0 && delta_flags >= 0 &&
+           (delta_tp < 0 || delta_flags > 0)) {
+  "The 0.50 policy provides the more favorable detection and workload combination under the stated loss."
+} else if (delta_tp == 0 && delta_flags == 0) {
+  "Both policies produce the same detection and review counts on the holdout."
+} else {
+  paste0("The F2 policy changes detection by ", delta_tp, " messages and review volume by ",
+         delta_flags, " messages. The preferred operating policy follows from the stated loss and the relative cost of missed feedback and review.")
+}
+```
+
+`r tradeoff_text` The loss model supplies a transparent decision framework for comparing screening policies. Real operating costs depend on the review process, the urgency of consumer concerns and the consequences of an unresolved issue.
+
+## From lexical evidence to marketing action
+
+The interpretive results support three complementary uses of social media analytics:
+
+| Use | Empirical evidence | Practical application |
+|---|---|---|
+| Brand monitoring | Holdout AP, recall and review-rate estimates | Rank incoming posts and allocate review capacity according to recent sentiment prevalence and staffing. |
+| Consumer feedback analysis | Directional feature responses, original message examples and rating strength | Examine language in context, group reviewed complaints by product or service issue, and route them to relevant teams. |
+| Quality assurance | False negatives, false positives, lexical support and annotation proximity | Maintain a targeted human audit of missed or ambiguous posts, with particular attention to unfamiliar language and sparsely represented messages. |
+
+The fitted lexical features offer a starting point for reading consumer feedback systematically. Their occurrence and model response can guide qualitative review of complaint themes, enabling marketing analysts to connect statistical predictions with the specific experiences described in the messages.
+
+A practical implementation would record the review outcome, issue category, response action and eventual resolution. These additional observations could support evaluation of customer-service workload and subsequent research on the relationship between consumer sentiment and behavioral outcomes.
+
+# Conclusion
+
+The project develops and evaluates a reproducible text-based screening system for negative Apple-related sentiment. It integrates the original annotated tweets, group-aware data partitions, lexical feature engineering, cross-validated model selection, independent model evaluation and interpretation.
+
+- **Predictive performance:** `r primary_name` is the training-selected primary workflow. Its holdout AP is `r num(primary_rank$test_ap)`, compared with `r num(baseline_rank$test_ap)` for the prevalence reference. The 95% group-bootstrap AP interval is `r num(ap_ci$lower_95)`–`r num(ap_ci$upper_95)`.
+- **Operational performance:** the locked threshold of `r num(primary_threshold, 4)` yields recall of `r pct(locked$recall)`, precision of `r pct(locked$precision)` and a review rate of `r pct(locked$review_rate)`. It captures `r locked$TP` negative posts and misses `r locked$FN`.
+- **Lexical interpretation:** the primary model uses `r nrow(vocabulary)` fitted features. `r if (leading$mean_abs_delta[1L] > 1e-12) paste0(leading$term[1L], " has the largest mean absolute training feature response of ", num(100 * leading$mean_abs_delta[1L], 2), " percentage points.") else "The fitted probability response is constant under all individual feature perturbations."` Native model statistics, directional sensitivity and individual message context together describe the fitted predictive mechanism.
+- **Marketing decision:** the observed trade-off between detection and review burden establishes a quantitative basis for allocating human review resources.
+
+## Research scope and future work
+
+This historical single-brand corpus provides a controlled setting for understanding lexical sentiment prediction. Human ratings define the outcome, and the grouped split addresses repeated text within the collected sample. The holdout and bootstrap results characterize predictive performance and its sampling uncertainty within this context.
+
+Future research can extend these findings through contemporary, multi-brand samples; prospective validation; richer contextual features; and consumer-level outcome data. A decision-focused extension could estimate actual review costs and the potential benefits of timely responses. Observed issue resolution, satisfaction and subsequent behavior would support a stronger connection between sentiment analytics and marketing outcomes.
+
+| Main output | Purpose |
+|---|---|
+| `07_interpretation.html` | Final lexical interpretation, holdout error analysis, marketing implications and project conclusions |
+
+# References
+
+Massachusetts Institute of Technology OpenCourseWare. (2017). *15.071 The Analytics Edge: Turning Tweets Into Knowledge—An Introduction to Text Analytics*. Spring 2017. Apple sentiment-mining case and annotation protocol (`Unit5_Twitter.pdf`). [MIT OpenCourseWare](https://ocw.mit.edu/).
+
+Data source: `tweets.csv`, the annotated Apple-related Twitter dataset accompanying the text analytics case.

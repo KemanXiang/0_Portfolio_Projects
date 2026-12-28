@@ -1,0 +1,7 @@
+"Measure","Count"
+"Retained tokens before stemming",6274
+"Retained tokens after stemming",6274
+"Distinct surface forms",2556
+"Distinct stemmed forms",2212
+"Token positions changed",1877
+"Training posts with at least one changed token",659

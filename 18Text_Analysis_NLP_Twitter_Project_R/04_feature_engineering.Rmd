@@ -1,0 +1,1144 @@
+---
+title: "Identifying Negative Consumer Sentiment Toward Apple in Social Media Text"
+subtitle: "04 — Text Feature Engineering"
+author: "Keman Xiang"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    highlight: tango
+    code_folding: show
+    self_contained: true
+params:
+  project_dir: ""
+---
+
+# Introduction
+
+## Research context
+
+Consumers express opinions about brands through short social media messages, often combining product names, technical terms, informal evaluations and requests for support. For a brand monitoring application, the central challenge is to distinguish messages that express negative sentiment from other brand-related discussion. A message containing a product name or a frequently used word may be informative, but its diagnostic value depends on the surrounding language and the relationship between the text and the human-annotated outcome.
+
+This project examines a historical collection of 1,181 Apple-related Twitter posts. Five human sentiment ratings were averaged to form the recorded score, `Avg`. The classification task identifies **Negative** posts when `Avg <= -1`; all remaining posts belong to the comparison class, **Non-negative**. The latter category includes mildly negative scores above the operational cutoff and is not equivalent to positive sentiment.
+
+The data audit established stable observation IDs, grouped training and holdout partitions, and five training-validation folds. Exploratory analysis investigated the distribution of sentiment and the lexical characteristics of training messages. Text preprocessing then produced two parallel representations: retained surface words and their English-stemmed counterparts, with explicit markers protecting lexical adjacency.
+
+Feature engineering converts these representations into numerical inputs that supervised classification algorithms can use. The objective is to construct comparable feature pipelines and examine their coverage, dimensionality and sparsity under a consistent validation design.
+
+## Research questions
+
+This stage addresses three related questions:
+
+1. What is the dimensionality and sparsity of a document-term representation of short Apple-related social media messages after document-frequency filtering?
+2. How do stemming, adjacent bigrams and TF-IDF weighting change the available numerical representations?
+3. How can a fitted vocabulary and its associated weights be applied to unseen messages without allowing validation or held-out text to influence the fit?
+
+These questions concern the construction and properties of feature representations. The predictive performance of the resulting features remains an empirical question for Stage 05, where the classification models and their hyperparameters will be compared through the same grouped cross-validation folds.
+
+## Position in the analytical workflow
+
+| Stage | Input | Main output |
+|---|---|---|
+| 01 — Data Audit and Preparation | `tweets.csv` | Audited data and split identifiers |
+| 02 — Exploratory Data Analysis | Audited data | Statistical summaries and lexical exploration |
+| 03 — Text Preprocessing | Audited data and split IDs | `cleaned_tweets.csv` |
+| 04 — Text Feature Engineering | Cleaned text and saved row assignments | Candidate feature specifications and fold-specific feature objects |
+| 05 — Predictive Modeling | Training data and feature pipeline | Fitted workflows and cross-validation results |
+| 06 — Model Evaluation and Threshold Analysis | Fitted workflows and held-out data | Evaluation results and decision trade-offs |
+| 07 — Interpretation and Marketing Implications | Evaluation results and fitted models | Interpretation, error analysis and marketing implications |
+
+The holdout remains reserved for the final assessment. Feature fitting in this stage is performed separately for the analysis portion of each saved training fold. The complete training partition will be used to refit only the selected feature specification after model selection in Stage 05.
+
+# Analytical environment and input
+
+## Required packages and settings
+
+Base R handles data import and vocabulary construction. The **Matrix** package stores document-term representations as sparse numerical matrices and performs the weighting operations. **ggplot2**, **knitr** and **rmarkdown** provide the diagnostic plots and HTML reporting.
+
+Install packages :
+
+```{r install-packages, eval=FALSE}
+#install.packages(c("rmarkdown", "knitr", "Matrix", "ggplot2"))
+```
+
+```{r setup, message=FALSE}
+required_packages <- c("rmarkdown", "knitr", "Matrix", "ggplot2")
+missing_packages <- required_packages[
+  !vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
+]
+if (length(missing_packages)) {
+  stop("Install the following R packages before knitting: ",
+       paste(missing_packages, collapse = ", "))
+}
+
+library(ggplot2)
+
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = TRUE,
+  fig.width = 8.2, fig.height = 4.8, dpi = 120,
+  fig.align = "center"
+)
+options(width = 95, scipen = 6)
+
+class_levels <- c("Negative", "Non-negative")
+n_folds <- 5L
+boundary_token <- "zzpreprocessboundaryzz"
+
+theme_set(
+  theme_minimal(base_size = 12) +
+    theme(
+      panel.grid.minor = element_blank(),
+      plot.title.position = "plot",
+      plot.title = element_text(face = "bold", color = "#203748"),
+      plot.subtitle = element_text(color = "#52616B"),
+      legend.position = "bottom"
+    )
+)
+
+pct <- function(x, digits = 2L) {
+  ifelse(is.na(x), "NA",
+         paste0(formatC(100 * x, digits = digits, format = "f"), "%"))
+}
+num <- function(x, digits = 2L) {
+  formatC(x, digits = digits, format = "f")
+}
+show_table <- function(x, caption) {
+  knitr::kable(x, format = "html", row.names = FALSE, digits = 3,
+               caption = caption, escape = TRUE)
+}
+```
+
+No random sampling is required for feature creation. The project reuses the original holdout membership and cross-validation folds; vocabulary construction and matrix transformation are deterministic for any given analysis sample.
+
+## Load the cleaned text
+
+The sole data input is `outputs/data/cleaned_tweets.csv`, generated in Stage 03. It contains the cleaned surface-form and stemmed text, their boundary-aware token streams, the existing outcome, stable row identifiers, group membership and partition/fold assignments.
+
+```{r load-cleaned-data}
+find_project_root <- function(explicit_root = "") {
+  if (!is.null(explicit_root) && nzchar(explicit_root)) {
+    candidates <- normalizePath(explicit_root, mustWork = TRUE)
+  } else {
+    here <- normalizePath(getwd(), mustWork = TRUE)
+    candidates <- unique(c(here, dirname(here)))
+  }
+
+  for (root in candidates) {
+    path <- file.path(root, "outputs", "data", "cleaned_tweets.csv")
+    if (file.exists(path) && !dir.exists(path)) return(root)
+  }
+  stop("Stage 03 output was not found. Knit 03_preprocessing.Rmd first, ",
+       "or specify the project root in params$project_dir.")
+}
+
+project_root <- find_project_root(params$project_dir)
+data_dir <- file.path(project_root, "outputs", "data")
+cleaned_path <- file.path(data_dir, "cleaned_tweets.csv")
+input_md5 <- unname(tools::md5sum(cleaned_path))
+
+cleaned_types <- c(
+  tweet_id = "integer", Negative = "character", text_group = "character",
+  partition = "character", cv_fold = "integer",
+  clean_text = "character", token_stream = "character",
+  stemmed_text = "character", stemmed_stream = "character",
+  clean_token_count = "integer", empty_text = "logical"
+)
+
+cleaned_tweets <- read.csv(
+  cleaned_path, colClasses = cleaned_types, stringsAsFactors = FALSE,
+  fileEncoding = "UTF-8", na.strings = "", check.names = FALSE,
+  strip.white = FALSE, comment.char = "", fill = FALSE, row.names = NULL
+)
+
+stopifnot(
+  identical(names(cleaned_tweets), names(cleaned_types)),
+  nrow(cleaned_tweets) > 0L,
+  identical(cleaned_tweets$tweet_id, seq_len(nrow(cleaned_tweets))),
+  !anyNA(cleaned_tweets[c("tweet_id", "Negative", "text_group",
+                          "partition", "clean_token_count", "empty_text")]),
+  all(cleaned_tweets$Negative %in% class_levels),
+  all(cleaned_tweets$partition %in% c("Train", "Test")),
+  all(nzchar(cleaned_tweets$text_group)),
+  all(cleaned_tweets$clean_token_count >= 0L),
+  identical(cleaned_tweets$empty_text,
+            cleaned_tweets$clean_token_count == 0L)
+)
+
+# CSV text blanks and blank held-out folds have different meanings.
+# Restore empty strings only in the four text fields.
+text_columns <- c("clean_text", "token_stream",
+                  "stemmed_text", "stemmed_stream")
+for (column in text_columns) {
+  blank <- is.na(cleaned_tweets[[column]])
+  stopifnot(all(cleaned_tweets$clean_token_count[blank] == 0L))
+  cleaned_tweets[[column]][blank] <- ""
+  stopifnot(identical(
+    !nzchar(cleaned_tweets[[column]]), cleaned_tweets$empty_text
+  ))
+}
+
+cleaned_tweets$Negative <- factor(cleaned_tweets$Negative,
+                                  levels = class_levels)
+
+training <- cleaned_tweets[cleaned_tweets$partition == "Train", ,
+                           drop = FALSE]
+holdout_ids <- cleaned_tweets$tweet_id[
+  cleaned_tweets$partition == "Test"
+]
+holdout_groups <- cleaned_tweets$text_group[
+  cleaned_tweets$partition == "Test"
+]
+
+n_all <- nrow(cleaned_tweets)
+n_train <- nrow(training)
+n_holdout <- length(holdout_ids)
+
+stopifnot(
+  n_train > 0L, n_holdout > 0L, n_train + n_holdout == n_all,
+  all(table(training$Negative) > 0L),
+  all(training$cv_fold %in% seq_len(n_folds)),
+  identical(sort(unique(training$cv_fold)), seq_len(n_folds)),
+  all(is.na(cleaned_tweets$cv_fold[cleaned_tweets$partition == "Test"])),
+  length(intersect(training$text_group, holdout_groups)) == 0L,
+  all(vapply(split(training$cv_fold, training$text_group),
+             function(x) length(unique(x)) == 1L, logical(1)))
+)
+
+input_summary <- data.frame(
+  Item = c("Input file", "Input MD5 checksum", "Audited observations",
+           "Training observations", "Reserved holdout observations",
+           "Training negative observations", "Training comparison observations"),
+  Value = c(basename(cleaned_path), input_md5, n_all, n_train, n_holdout,
+            sum(training$Negative == "Negative"),
+            sum(training$Negative == "Non-negative"))
+)
+show_table(input_summary, "Cleaned data and saved assignment checks.")
+```
+
+The input contains `r format(n_all, big.mark = ",")` observations. Of these, `r n_train` are available for model development and `r n_holdout` remain reserved for final assessment. The grouped partition checks pass, and all five training fold identifiers are present.
+
+The input checksum is recorded so that any change to the upstream cleaned data can be detected when a later stage loads the feature object.
+
+## Validate the token-stream interface
+
+A bag of retained words is sufficient for unigram features, but adjacent word pairs require more information. Stage 03 produced both a readable string of retained words and a token stream that includes gap markers. The gap marker `zzpreprocessboundaryzz` represents a removed or structural span and must never become a feature.
+
+Before fitting a vocabulary, we verify that the training token streams and readable strings agree. This check also confirms that stemming has not changed the number of retained token positions or the location of boundaries.
+
+```{r check-training-streams}
+split_tokens <- function(x) {
+  if (!nzchar(x)) return(character(0))
+  strsplit(x, " ", fixed = TRUE)[[1L]]
+}
+strip_boundaries <- function(tokens) tokens[tokens != boundary_token]
+
+valid_stream <- function(stream) {
+  if (!length(stream)) return(TRUE)
+  all(nzchar(stream)) &&
+    stream[1L] != boundary_token &&
+    stream[length(stream)] != boundary_token &&
+    !any(stream[-1L] == boundary_token &
+           stream[-length(stream)] == boundary_token)
+}
+
+check_training_row <- function(clean, stream, stem, stem_stream, n_tokens) {
+  surface <- split_tokens(clean)
+  stemmed <- split_tokens(stem)
+  x <- split_tokens(stream)
+  z <- split_tokens(stem_stream)
+
+  valid_stream(x) && valid_stream(z) &&
+    identical(surface, strip_boundaries(x)) &&
+    identical(stemmed, strip_boundaries(z)) &&
+    identical(x == boundary_token, z == boundary_token) &&
+    length(surface) == n_tokens && length(stemmed) == n_tokens
+}
+
+stream_checks <- mapply(
+  check_training_row, training$clean_text, training$token_stream,
+  training$stemmed_text, training$stemmed_stream,
+  training$clean_token_count, USE.NAMES = FALSE
+)
+stopifnot(all(stream_checks))
+
+# Predictor inputs to the fitting functions exclude all labels and metadata,
+# except tweet_id, which is used solely to assign matrix row names.
+predictor_columns <- c("tweet_id", "token_stream", "stemmed_stream")
+training_inputs <- training[predictor_columns]
+```
+
+All `r sum(stream_checks)` training rows pass the structural checks. A document can be empty after cleaning and still be a valid observation. Such a document will receive an all-zero feature vector and will remain in every relevant training or validation sample rather than being discarded.
+
+# Feature representation design
+
+## Document-term matrices
+
+A document-term matrix (DTM) represents a collection of documents using numerical columns associated with lexical terms. The element in row $i$ and column $j$ is the number of occurrences of term $j$ in document $i$:
+
+$$
+X_{ij} = c_{ij}, \qquad c_{ij} = \text{count of term } j \text{ in document } i.
+$$
+
+The number of columns is determined by the vocabulary fitted on the analysis sample. Stable observation IDs identify the rows; columns receive unique machine-readable feature IDs. A dictionary maps each feature ID back to its actual word or phrase, preserving interpretability without altering terms to create syntactically valid variable names.
+
+Tweets are short relative to the number of possible lexical forms. Most cells in a DTM will therefore be zero. The project uses sparse column-oriented matrices rather than dense data frames to retain zero-valued rows and represent high-dimensional text features efficiently.
+
+The basic count representation is a useful baseline because it preserves the number of occurrences of each retained term. 
+
+## Unigrams and adjacent bigrams
+
+The unigram representation treats retained lexical terms individually. Adding adjacent bigrams allows the feature space to include local context, such as *not good* or *battery life*. These phrases may convey information that is difficult to identify from individual words alone.
+
+The project considers unigrams alone and the combination of unigrams plus bigrams. It does not construct a bigram across a removed word, mention, hyperlink, punctuation break or other gap. For example, `battery zzpreprocessboundaryzz service` produces the unigrams `battery` and `service`, but not the bigram `battery service`.
+
+Bigrams can increase representational specificity, but also expand the feature space and increase the number of rare terms. With a relatively small labeled corpus, more complex representations need to be assessed empirically rather than assumed superior.
+
+## Document-frequency filtering
+
+Document frequency measures how many distinct analysis documents contain a term, regardless of how often the term occurs in any one document. For a candidate term $j$,
+
+$$
+\mathrm{df}_j = \sum_{i=1}^{N} \mathbb{1}(c_{ij} > 0),
+$$
+
+where $N$ is the number of analysis documents in the particular training fold. The minimum document-frequency requirement is fixed at 0.5% of the analysis documents:
+
+$$
+\mathrm{df}_{\min} = \max\{1,\lceil 0.005N\rceil\}.
+$$
+
+This rule implements a modest sparsity filter. It is a requirement on the number of documents containing a term, not a requirement that a word occur in 99.5% of the documents and not a threshold on total word occurrences. The filter removes features with very limited document support while retaining terms that recur in enough distinct analysis messages.
+
+Its decision boundary is specified in advance and held constant across the candidate representations. The absolute minimum count is recalculated for each analysis fold using that fold's size. A term may therefore be present in one fold's vocabulary and absent from another. 
+
+This threshold is a baseline modeling choice, not an estimate of the optimal filter. Rare expressions can carry important negative sentiment, and filtering them may reduce recall. The resulting trade-off must ultimately be assessed on the predictive task.
+
+## TF-IDF weighting
+
+Term frequency-inverse document frequency (TF-IDF) scales lexical counts according to how frequently a term appears across the analysis corpus. The project uses a smoothed inverse document-frequency weight:
+
+$$
+\mathrm{idf}_j = \log\left(\frac{N + 1}{\mathrm{df}_j + 1}\right) + 1,
+$$
+
+and an initial weighted count
+
+$$
+w_{ij} = c_{ij} \times \mathrm{idf}_j.
+$$
+
+The resulting nonzero row is normalized to unit Euclidean length:
+
+$$
+\widetilde{w}_{ij} =
+\begin{cases}
+w_{ij}/\sqrt{\sum_k w_{ik}^2}, & \text{if the row has nonzero weight},\\
+0, & \text{otherwise}.
+\end{cases}
+$$
+
+The smoothing keeps the IDF weight finite and positive. Row normalization reduces the influence of different document lengths and preserves zero rows. Both the vocabulary and IDF vector are estimated from the analysis rows only. Validation documents are aligned to the same columns and use the already fitted IDF values.
+
+TF-IDF emphasizes less ubiquitous terms relative to common ones. A high IDF value describes relative rarity in the analysis corpus. The representation is therefore unsupervised.
+
+## Candidate specifications
+
+The project compares the three representation choices in a small factorial design:
+
+- **Lexical form:** surface words or English stems.
+- **Context:** unigrams or unigrams plus adjacent bigrams.
+- **Weighting:** raw term counts or smoothed, L2-normalized TF-IDF.
+
+The resulting eight candidate specifications share the same training folds, filtering rule and response definition. 
+
+```{r feature-specifications}
+# Four vocabulary families; count and TF-IDF share identical columns.
+families <- data.frame(
+  family_id = c("surface_uni", "surface_uni_bi", "stem_uni", "stem_uni_bi"),
+  variant = c("surface", "surface", "stemmed", "stemmed"),
+  max_n = c(1L, 2L, 1L, 2L),
+  min_df_rate = rep(0.005, 4L),
+  stringsAsFactors = FALSE
+)
+
+feature_specs <- do.call(rbind, lapply(seq_len(nrow(families)), function(i) {
+  family <- families[i, , drop = FALSE]
+  data.frame(
+    spec_id = paste(family$family_id, c("count", "tfidf"), sep = "_"),
+    family_id = family$family_id,
+    variant = family$variant,
+    max_n = family$max_n,
+    weighting = c("count", "tfidf"),
+    min_df_rate = family$min_df_rate,
+    stringsAsFactors = FALSE
+  )
+}))
+rownames(feature_specs) <- NULL
+
+stopifnot(nrow(feature_specs) == 8L, !anyDuplicated(feature_specs$spec_id))
+
+spec_display <- feature_specs
+spec_display$max_n <- ifelse(spec_display$max_n == 1L,
+                              "Unigrams", "Unigrams + bigrams")
+names(spec_display)[names(spec_display) == "max_n"] <- "Ngrams"
+spec_display$min_df_rate <- pct(spec_display$min_df_rate, 1)
+show_table(spec_display, "Prespecified feature representations for model comparison.")
+```
+
+There are `r nrow(feature_specs)` specifications but only `r nrow(families)` distinct vocabulary families within each fold. Count and TF-IDF matrices can be constructed from the same fitted vocabulary, reducing duplicated computation and ensuring that the weighting comparison is not confounded by a different set of lexical columns.
+
+The factorial design makes comparisons more interpretable: for example, the effect of adding bigrams can be assessed while holding the lexical form and weighting rule fixed. 
+
+# Implement the feature pipeline
+
+## Separate fitting from transformation
+
+A feature pipeline needs two explicit operations:
+
+- **Fit:** determine the vocabulary, analysis document frequencies and IDF weights using analysis text only.
+- **Transform:** convert any new cleaned text into a matrix with exactly the fitted columns, disregarding terms that were not in the fitted vocabulary.
+
+The functions below implement both operations. They work directly with the boundary-aware fields from Stage 03 and do not repeat case normalization, stemming, stopword removal or other preprocessing. The vocabulary dictionary stores lexical terms separately from their numerical feature IDs.
+
+The functions reside in a private environment whose parent is the base R environment. This makes the saved feature pipeline reusable after reading the RDS object in a new R session, without sourcing this report or depending on objects in its original global environment. Matrix operations are called through the package namespace.
+
+```{r feature-pipeline}
+feature_pipeline <- local({
+  boundary <- "zzpreprocessboundaryzz"
+
+  tokenize <- function(stream) {
+    if (!nzchar(stream)) return(character(0))
+    strsplit(stream, " ", fixed = TRUE)[[1L]]
+  }
+
+  # Return unigrams, optionally followed by adjacent bigram occurrences.
+  # Gaps are never lexical terms and no pair may cross a gap.
+  document_terms <- function(stream, max_n) {
+    x <- tokenize(stream)
+    unigrams <- x[x != boundary]
+    if (max_n == 1L || length(x) < 2L) return(unigrams)
+
+    left <- x[-length(x)]
+    right <- x[-1L]
+    keep <- left != boundary & right != boundary
+    bigrams <- if (any(keep)) {
+      paste(left[keep], right[keep], sep = " ")
+    } else {
+      character(0)
+    }
+    c(unigrams, bigrams)
+  }
+
+  documents <- function(data, variant, max_n) {
+    stopifnot(
+      is.data.frame(data), nrow(data) > 0L,
+      all(c("tweet_id", "token_stream", "stemmed_stream") %in% names(data)),
+      !anyNA(data$tweet_id), !anyDuplicated(data$tweet_id),
+      variant %in% c("surface", "stemmed"), max_n %in% c(1L, 2L)
+    )
+    streams <- if (variant == "surface") data$token_stream else data$stemmed_stream
+    stopifnot(is.character(streams), !anyNA(streams))
+    lapply(streams, document_terms, max_n = max_n)
+  }
+
+  fit <- function(analysis_data, variant, max_n, min_df_rate = 0.005) {
+    stopifnot(length(min_df_rate) == 1L, is.finite(min_df_rate),
+              min_df_rate > 0, min_df_rate <= 1)
+
+    docs <- documents(analysis_data, variant, max_n)
+    n_documents <- nrow(analysis_data)
+    min_df <- as.integer(max(1, ceiling(min_df_rate * n_documents)))
+
+    # Each term contributes at most once per document to document frequency.
+    document_occurrences <- unlist(lapply(docs, unique), use.names = FALSE)
+    if (!length(document_occurrences)) {
+      stop("No lexical terms were found in the analysis documents.")
+    }
+    df_table <- table(document_occurrences)
+
+    # Radix sorting fixes dictionary order and avoids locale-dependent ties.
+    kept_terms <- sort(names(df_table)[as.integer(df_table) >= min_df],
+                       method = "radix")
+    if (!length(kept_terms)) {
+      stop("No feature meets the prespecified document-frequency threshold.")
+    }
+
+    document_frequency <- as.integer(df_table[kept_terms])
+    idf <- log((n_documents + 1) / (document_frequency + 1)) + 1
+
+    vocabulary <- data.frame(
+      feature_id = sprintf("f%06d", seq_along(kept_terms)),
+      term = kept_terms,
+      ngram_order = ifelse(grepl(" ", kept_terms, fixed = TRUE), 2L, 1L),
+      document_frequency = document_frequency,
+      idf = as.numeric(idf),
+      stringsAsFactors = FALSE
+    )
+
+    stopifnot(
+      !anyDuplicated(vocabulary$feature_id),
+      !anyDuplicated(vocabulary$term),
+      all(vocabulary$document_frequency >= min_df),
+      all(vocabulary$document_frequency <= n_documents),
+      all(is.finite(vocabulary$idf) & vocabulary$idf >= 1),
+      !any(grepl(boundary, vocabulary$term, fixed = TRUE))
+    )
+
+    list(
+      variant = variant, max_n = as.integer(max_n),
+      min_df_rate = min_df_rate, min_df = min_df,
+      n_fit = n_documents, fit_ids = analysis_data$tweet_id,
+      candidate_terms_n = length(df_table),
+      vocabulary = vocabulary
+    )
+  }
+
+  transform <- function(new_data, fitted) {
+    docs <- documents(new_data, fitted$variant, fitted$max_n)
+    vocabulary <- fitted$vocabulary
+
+    # Map terms to fixed dictionary indices. Zero means out of vocabulary.
+    matched <- lapply(docs, function(terms) {
+      index <- match(terms, vocabulary$term, nomatch = 0L)
+      index[index > 0L]
+    })
+
+    # Repeated (i, j) entries are summed by sparseMatrix.
+    # Explicit dimensions preserve documents with no in-vocabulary occurrences.
+    i <- rep.int(seq_along(matched), lengths(matched))
+    j <- as.integer(unlist(matched, use.names = FALSE))
+
+    count <- Matrix::sparseMatrix(
+      i = as.integer(i), j = j, x = rep(1, length(j)),
+      dims = c(nrow(new_data), nrow(vocabulary)),
+      dimnames = list(as.character(new_data$tweet_id),
+                      vocabulary$feature_id)
+    )
+
+    weighted <- count %*% Matrix::Diagonal(x = vocabulary$idf)
+    l2 <- sqrt(Matrix::rowSums(weighted^2))
+    inv_l2 <- numeric(length(l2))
+    nonzero <- l2 > 0
+    inv_l2[nonzero] <- 1 / l2[nonzero]
+    tfidf <- Matrix::Diagonal(x = inv_l2) %*% weighted
+    tfidf <- Matrix::drop0(tfidf)
+    dimnames(tfidf) <- dimnames(count)
+
+    # Record occurrence support without using it to modify the fitted dictionary.
+    list(
+      count = count,
+      tfidf = tfidf,
+      candidate_occurrences = as.numeric(sum(lengths(docs))),
+      matched_occurrences = as.numeric(sum(lengths(matched)))
+    )
+  }
+
+  list(fit = fit, transform = transform, document_terms = document_terms)
+}, envir = new.env(parent = baseenv()))
+```
+
+The fitted object contains the analysis row IDs, the selected representation, the absolute minimum document frequency, the number of candidate terms before filtering, and the final term dictionary with IDF weights. The transformation returns count and TF-IDF matrices that share exactly the same rows and columns. Terms not included in the fitted dictionary contribute no entries, giving the feature representation a consistent meaning across analysis and validation documents.
+
+A vocabulary is specific to the data on which it is fitted. Feature IDs such as `f000001` are therefore local to a fitted dictionary and cannot be interpreted as the same lexical term across folds without consulting that dictionary.
+
+## Test the feature construction on controlled examples
+
+The following small examples verify the distinction between word counts and document frequencies, the protection of adjacency, vocabulary alignment and TF-IDF normalization.
+
+The illustrative minimum prevalence of 50% applies only to these four test documents, making the expected feature dictionary easy to verify by hand. All actual project fits use the fixed 0.5% threshold.
+
+```{r controlled-feature-tests}
+probe_analysis <- data.frame(
+  tweet_id = 1:4,
+  token_stream = c(
+    "not good not good",
+    paste("not good", boundary_token, "service"),
+    paste("battery", boundary_token, "service"),
+    ""
+  ),
+  stringsAsFactors = FALSE
+)
+probe_analysis$stemmed_stream <- probe_analysis$token_stream
+
+probe_validation <- data.frame(
+  tweet_id = 5:7,
+  token_stream = c("alien not good", "alien", ""),
+  stringsAsFactors = FALSE
+)
+probe_validation$stemmed_stream <- probe_validation$token_stream
+
+probe_fit <- feature_pipeline$fit(
+  probe_analysis, variant = "surface", max_n = 2L, min_df_rate = 0.5
+)
+probe_x <- feature_pipeline$transform(probe_analysis, probe_fit)
+probe_v <- feature_pipeline$transform(probe_validation, probe_fit)
+
+probe_vocab <- probe_fit$vocabulary
+ngram_index <- match("not good", probe_vocab$term)
+service_index <- match("service", probe_vocab$term)
+
+stopifnot(
+  probe_fit$min_df == 2L,
+  setequal(probe_vocab$term, c("not", "good", "not good", "service")),
+  !any(c("battery", "battery service", "good service", "alien") %in%
+         probe_vocab$term),
+  !any(grepl(boundary_token, probe_vocab$term, fixed = TRUE)),
+  probe_vocab$document_frequency[ngram_index] == 2L,
+  probe_vocab$document_frequency[service_index] == 2L,
+  probe_x$count[1L, ngram_index] == 2,
+  abs(probe_vocab$idf[ngram_index] - (log(5 / 3) + 1)) < 1e-12,
+  identical(colnames(probe_x$count), colnames(probe_v$count)),
+  identical(colnames(probe_v$count), colnames(probe_v$tfidf)),
+  identical(rownames(probe_v$count), as.character(5:7)),
+  Matrix::nnzero(probe_x$count[4L, , drop = FALSE]) == 0,
+  Matrix::nnzero(probe_v$count[2:3, , drop = FALSE]) == 0,
+  probe_v$count[1L, ngram_index] == 1,
+  all(abs(Matrix::rowSums(probe_v$tfidf^2) - c(1, 0, 0)) < 1e-10)
+)
+
+probe_view <- as.data.frame(as.matrix(probe_x$count))
+names(probe_view) <- probe_vocab$term
+probe_view <- data.frame(Document = probe_analysis$tweet_id,
+                         probe_view, check.names = FALSE)
+show_table(probe_view, "Controlled example: fitted count matrix.")
+show_table(probe_vocab[c("term", "ngram_order", "document_frequency", "idf")],
+           "Controlled example: vocabulary and analysis-only IDF.")
+```
+
+In the first controlled document, *not good* occurs twice, but that document contributes only one unit to its document frequency. Together with the second document, the phrase meets the required support of two documents. *Battery service* and *good service* do not appear in the dictionary because their constituent words are separated by gap markers.
+
+The previously unseen word *alien* does not create a new column when the validation observations are transformed. The unknown-only and empty validation rows remain as zero vectors. The nonzero TF-IDF row has unit Euclidean length, while the zero vectors remain zero. The controlled tests establish the intended numerical behavior without using any empirical performance result.
+
+# Construct fold-specific features
+
+## Preserve the existing validation structure
+
+The training partition was previously divided into five group-aware folds. In fold $k$, the analysis sample contains training rows whose fold is not $k$, and the assessment sample contains training rows whose fold equals $k$. Every training observation is assessed once. Repeated-text groups are kept on one side of the analysis-assessment split.
+
+The following code stores row assignments and verifies that each fold contains both sentiment classes on each side. The holdout partition is excluded from both vocabulary fitting and feature transformation in this stage.
+
+```{r fold-structure}
+fold_indices <- stats::setNames(
+  lapply(seq_len(n_folds), function(k) {
+    analysis <- which(training$cv_fold != k)
+    assessment <- which(training$cv_fold == k)
+
+    stopifnot(
+      length(analysis) > 0L, length(assessment) > 0L,
+      length(intersect(analysis, assessment)) == 0L,
+      length(union(analysis, assessment)) == n_train,
+      length(intersect(training$text_group[analysis],
+                       training$text_group[assessment])) == 0L,
+      all(table(training$Negative[analysis]) > 0L),
+      all(table(training$Negative[assessment]) > 0L),
+      !any(training$tweet_id[c(analysis, assessment)] %in% holdout_ids)
+    )
+
+    list(analysis = analysis, assessment = assessment)
+  }),
+  as.character(seq_len(n_folds))
+)
+
+all_assessment <- unlist(
+  lapply(fold_indices, function(x) x$assessment), use.names = FALSE
+)
+stopifnot(identical(sort(all_assessment), seq_len(n_train)),
+          !anyDuplicated(all_assessment))
+
+fold_summary <- do.call(rbind, lapply(seq_len(n_folds), function(k) {
+  idx <- fold_indices[[as.character(k)]]
+  data.frame(
+    Fold = k,
+    Analysis_n = length(idx$analysis),
+    Analysis_negative = sum(training$Negative[idx$analysis] == "Negative"),
+    Assessment_n = length(idx$assessment),
+    Assessment_negative = sum(training$Negative[idx$assessment] == "Negative"),
+    Shared_text_groups = length(intersect(
+      training$text_group[idx$analysis], training$text_group[idx$assessment]
+    ))
+  )
+}))
+
+show_table(fold_summary, "Existing group-aware cross-validation assignments.")
+```
+
+The assessment samples range from `r min(fold_summary$Assessment_n)` to `r max(fold_summary$Assessment_n)` documents. All five analysis-assessment pairs preserve the existing group boundaries, and every training post belongs to precisely one assessment sample. These conditions allow candidate representations and classifiers to be compared using the same observations rather than different random partitions.
+
+## Fit and transform each vocabulary family
+
+For each fold and each of the four vocabulary families, fit the feature pipeline on the analysis rows and transform both the analysis and assessment rows using that fitted object. The analysis and assessment matrices share identical column ordering and term definitions, while their row indexes retain the original document IDs.
+
+Count and TF-IDF matrices are produced together to avoid learning the same vocabulary twice. The per-fold fitted objects are kept separate.
+
+```{r construct-fold-features}
+build_family <- function(analysis_data, assessment_data, family) {
+  fitted <- feature_pipeline$fit(
+    analysis_data,
+    variant = family$variant,
+    max_n = family$max_n,
+    min_df_rate = family$min_df_rate
+  )
+
+  list(
+    fit = fitted,
+    analysis = feature_pipeline$transform(analysis_data, fitted),
+    assessment = feature_pipeline$transform(assessment_data, fitted)
+  )
+}
+
+folds <- stats::setNames(
+  lapply(seq_len(n_folds), function(k) {
+    idx <- fold_indices[[as.character(k)]]
+    analysis_data <- training_inputs[idx$analysis, , drop = FALSE]
+    assessment_data <- training_inputs[idx$assessment, , drop = FALSE]
+
+    representations <- stats::setNames(
+      lapply(seq_len(nrow(families)), function(i) {
+        build_family(analysis_data, assessment_data,
+                     families[i, , drop = FALSE])
+      }),
+      families$family_id
+    )
+
+    list(
+      fold = k,
+      analysis_ids = analysis_data$tweet_id,
+      assessment_ids = assessment_data$tweet_id,
+      representations = representations
+    )
+  }),
+  as.character(seq_len(n_folds))
+)
+
+stopifnot(length(folds) == n_folds)
+```
+
+The five folds and four vocabulary families produce **`r length(folds) * nrow(families)` distinct fitted dictionaries**. Each dictionary supplies the two weighting alternatives, giving `r length(folds) * nrow(feature_specs)` fold-specific candidate representations, each with an analysis matrix and its corresponding assessment matrix.
+
+The stored objects support model comparison without allowing assessment documents to influence their own feature construction.
+
+## Verify the numerical and statistical invariants
+
+Feature objects must satisfy more than a dimensionality check. In particular, a document's original ID must align with the response, every matrix column must correspond to its fitted dictionary, and document frequencies computed from the analysis count matrix must reproduce the fitted frequencies. TF-IDF must use the fitted weights and preserve the support of the source count matrix.
+
+The following validation is executed for every fitted family in every fold. It also checks that all-zero documents are preserved and that no fitted dictionary includes a reserved holdout or assessment row ID.
+
+```{r validate-fold-features}
+verify_matrix_pair <- function(pair, fitted, expected_ids) {
+  count <- pair$count
+  tfidf <- pair$tfidf
+  vocab <- fitted$vocabulary
+
+  nonzero_rows <- Matrix::rowSums(count) > 0
+  expected_norm_squared <- as.numeric(nonzero_rows)
+
+  # Recalculate expected TF-IDF from the count matrix and fitted analysis IDF.
+  weighted <- count %*% Matrix::Diagonal(x = vocab$idf)
+  l2 <- sqrt(Matrix::rowSums(weighted^2))
+  inv <- numeric(length(l2))
+  inv[l2 > 0] <- 1 / l2[l2 > 0]
+  expected_tfidf <- Matrix::Diagonal(x = inv) %*% weighted
+  dimnames(expected_tfidf) <- dimnames(count)
+
+  stable_values <- Matrix::nnzero(tfidf - expected_tfidf) == 0
+  # Permit tiny floating-point differences when sparse implementations vary.
+  if (!stable_values) {
+    delta <- tfidf - expected_tfidf
+    stable_values <- max(abs(delta)) < 1e-10
+  }
+
+  stopifnot(
+    inherits(count, "dgCMatrix"),
+    inherits(tfidf, "sparseMatrix"),
+    identical(dim(count), dim(tfidf)),
+    nrow(count) == length(expected_ids),
+    ncol(count) == nrow(vocab),
+    identical(rownames(count), as.character(expected_ids)),
+    identical(colnames(count), vocab$feature_id),
+    identical(dimnames(count), dimnames(tfidf)),
+    all(is.finite(count@x) & count@x > 0 & count@x == floor(count@x)),
+    all(is.finite(tfidf@x) & tfidf@x > 0),
+    Matrix::nnzero(count) == Matrix::nnzero(tfidf),
+    all(abs(Matrix::rowSums(tfidf^2) - expected_norm_squared) < 1e-9),
+    isTRUE(stable_values),
+    pair$matched_occurrences == sum(count),
+    pair$matched_occurrences <= pair$candidate_occurrences
+  )
+  invisible(TRUE)
+}
+
+for (k in seq_len(n_folds)) {
+  fold <- folds[[as.character(k)]]
+
+  for (family_id in families$family_id) {
+    object <- fold$representations[[family_id]]
+    fitted <- object$fit
+    vocab <- fitted$vocabulary
+
+    stopifnot(
+      identical(fitted$fit_ids, fold$analysis_ids),
+      fitted$n_fit == length(fold$analysis_ids),
+      length(intersect(fitted$fit_ids, fold$assessment_ids)) == 0L,
+      length(intersect(fitted$fit_ids, holdout_ids)) == 0L,
+      fitted$min_df == max(1, ceiling(fitted$min_df_rate * fitted$n_fit)),
+      identical(
+        as.integer(Matrix::colSums(object$analysis$count > 0)),
+        vocab$document_frequency
+      ),
+      all(abs(vocab$idf -
+                (log((fitted$n_fit + 1) /
+                       (vocab$document_frequency + 1)) + 1)) < 1e-12)
+    )
+
+    verify_matrix_pair(object$analysis, fitted, fold$analysis_ids)
+    verify_matrix_pair(object$assessment, fitted, fold$assessment_ids)
+  }
+}
+
+validation_summary <- data.frame(
+  Check = c("Analysis-only fitted vocabulary", "Matched row IDs and columns",
+            "Document-frequency and IDF recomputation",
+            "Count and normalized TF-IDF validity",
+            "Holdout excluded from vocabulary fitting",
+            "Empty and out-of-vocabulary rows retained"),
+  Status = rep("Pass", 6L)
+)
+show_table(validation_summary, "Feature pipeline integrity checks.")
+```
+
+The checks confirm that each fitted dictionary is associated exactly with its own analysis sample, that the count and TF-IDF matrices agree on row and feature identities, and that the observed analysis document frequencies reproduce the saved IDF values. The feature pipeline is therefore ready for cross-validation without a vocabulary fitted on the entire sample.
+
+# Feature diagnostics
+
+## Vocabulary size and document-term sparsity
+
+Fixed representations can differ considerably in the numbers of candidate terms that are available and the numbers that survive the document-frequency threshold. The following summaries describe how this varies across the five folds.
+
+Matrix density is the fraction of matrix cells with a nonzero count:
+
+$$
+\mathrm{Density}(X) = \frac{\#\{(i,j): X_{ij} \ne 0\}}{N \times p},
+$$
+
+where $p$ denotes the fitted number of features. Sparsity is one minus density. Count and TF-IDF share the same nonzero support; the weighting scheme changes cell values.
+
+```{r vocabulary-diagnostics}
+coverage <- function(pair) {
+  if (pair$candidate_occurrences == 0) return(NA_real_)
+  pair$matched_occurrences / pair$candidate_occurrences
+}
+matrix_density <- function(x) Matrix::nnzero(x) / (nrow(x) * ncol(x))
+
+diagnostics <- do.call(rbind, lapply(folds, function(fold) {
+  do.call(rbind, lapply(names(fold$representations), function(family_id) {
+    object <- fold$representations[[family_id]]
+    fitted <- object$fit
+    vocab <- fitted$vocabulary
+    a <- object$analysis
+    v <- object$assessment
+
+    data.frame(
+      Fold = fold$fold, Family = family_id,
+      Analysis_n = nrow(a$count), Assessment_n = nrow(v$count),
+      Min_df = fitted$min_df,
+      Candidate_terms = fitted$candidate_terms_n,
+      Retained_terms = nrow(vocab),
+      Unigrams = sum(vocab$ngram_order == 1L),
+      Bigrams = sum(vocab$ngram_order == 2L),
+      Analysis_density = matrix_density(a$count),
+      Analysis_zero = sum(Matrix::rowSums(a$count) == 0),
+      Assessment_zero = sum(Matrix::rowSums(v$count) == 0),
+      Analysis_coverage = coverage(a),
+      Assessment_coverage = coverage(v),
+      stringsAsFactors = FALSE
+    )
+  }))
+}))
+rownames(diagnostics) <- NULL
+
+stopifnot(
+  nrow(diagnostics) == n_folds * nrow(families),
+  all(diagnostics$Retained_terms <= diagnostics$Candidate_terms),
+  all(diagnostics$Unigrams + diagnostics$Bigrams ==
+        diagnostics$Retained_terms)
+)
+
+family_labels <- c(
+  surface_uni = "Surface: unigram",
+  surface_uni_bi = "Surface: unigram + bigram",
+  stem_uni = "Stemmed: unigram",
+  stem_uni_bi = "Stemmed: unigram + bigram"
+)
+
+range_text <- function(x) paste(min(x), max(x), sep = "–")
+family_summary <- do.call(rbind, lapply(families$family_id, function(id) {
+  z <- diagnostics[diagnostics$Family == id, , drop = FALSE]
+  data.frame(
+    Representation = unname(family_labels[id]),
+    Minimum_df_range = range_text(z$Min_df),
+    Candidate_terms_range = range_text(z$Candidate_terms),
+    Retained_terms_range = range_text(z$Retained_terms),
+    Mean_retained_terms = mean(z$Retained_terms),
+    Mean_density = mean(z$Analysis_density),
+    Mean_sparsity = 1 - mean(z$Analysis_density)
+  )
+}))
+
+family_display <- family_summary
+family_display$Mean_density <- pct(family_display$Mean_density)
+family_display$Mean_sparsity <- pct(family_display$Mean_sparsity)
+show_table(family_display, "Vocabulary dimensions and sparsity across folds.")
+
+surface_uni_mean <- family_summary$Mean_retained_terms[1L]
+surface_bi_mean <- family_summary$Mean_retained_terms[2L]
+stem_uni_mean <- family_summary$Mean_retained_terms[3L]
+stem_bi_mean <- family_summary$Mean_retained_terms[4L]
+```
+
+The fitted minimum document-frequency requirement ranges from `r min(diagnostics$Min_df)` to `r max(diagnostics$Min_df)` analysis documents. The surface unigram representation retains an average of `r num(surface_uni_mean, 1)` features across folds, compared with `r num(surface_bi_mean, 1)` when adjacent bigrams are added. The corresponding stemmed representations retain `r num(stem_uni_mean, 1)` and `r num(stem_bi_mean, 1)` features.
+
+The resulting dimensionality depends on the lexical representation and the number of terms meeting the fixed document-frequency criterion. Stemming may reduce vocabulary size by combining related word forms, while bigrams increase the candidate space by preserving local context. Neither effect establishes an improvement in predictive performance.
+
+Across the candidate families, mean analysis sparsity ranges from `r pct(min(family_summary$Mean_sparsity))` to `r pct(max(family_summary$Mean_sparsity))`. Sparse storage is therefore appropriate: the data consist primarily of absent terms rather than explicit zero numbers that need to be stored.
+
+```{r vocabulary-plot}
+vocab_plot <- rbind(
+  data.frame(Fold = diagnostics$Fold, Family = diagnostics$Family,
+             Order = "Unigram", Features = diagnostics$Unigrams),
+  data.frame(Fold = diagnostics$Fold, Family = diagnostics$Family,
+             Order = "Bigram", Features = diagnostics$Bigrams)
+)
+vocab_plot$Representation <- factor(
+  unname(family_labels[vocab_plot$Family]),
+  levels = unname(family_labels[families$family_id])
+)
+vocab_plot$Order <- factor(vocab_plot$Order, levels = c("Bigram", "Unigram"))
+
+ggplot(vocab_plot, aes(factor(Fold), Features, fill = Order)) +
+  geom_col(width = 0.68) +
+  facet_wrap(~ Representation, ncol = 2) +
+  scale_fill_manual(values = c("Unigram" = "#527A91", "Bigram" = "#DDA461")) +
+  labs(
+    title = "Feature dimensions across the five training folds",
+    subtitle = "Each vocabulary is fitted on its own analysis documents",
+    x = "Cross-validation fold", y = "Retained lexical features", fill = NULL
+  )
+```
+
+The stacked bars distinguish the number of retained unigram and bigram features. A vocabulary can vary in size across folds because individual analysis samples differ, even though the filtering rule is identical. A model's coefficients or feature importance values must consequently be interpreted against the dictionary of the specific fitted representation.
+
+## Feature coverage and zero-vector observations
+
+Filtering rare terms can cause a document to lose some or all of its candidate features. This is especially relevant for short posts and a vocabulary that must be applied to unseen text. The occurrence coverage is the fraction of candidate unigram and, where applicable, bigram occurrences that are represented in the fitted dictionary:
+
+$$
+\mathrm{Coverage} =
+\frac{\text{matched candidate occurrences}}{\text{all candidate occurrences}}.
+$$
+
+A repeated term contributes once per occurrence to this measure. It is not identical to the fraction of distinct terms retained. Coverage is calculated separately for analysis and assessment data; a lower assessment coverage can occur when additional text contains terms that were absent or insufficiently frequent in the analysis documents.
+
+All-zero rows may reflect an empty cleaned post or a post whose candidate terms are all absent from the fitted dictionary. We also include these observations in the validation denominators.
+
+```{r coverage-diagnostics}
+weighted_coverage <- function(pairs) {
+  numerator <- sum(vapply(pairs, function(x) x$matched_occurrences, numeric(1)))
+  denominator <- sum(vapply(pairs, function(x) x$candidate_occurrences, numeric(1)))
+  if (denominator == 0) return(NA_real_)
+  numerator / denominator
+}
+
+coverage_summary <- do.call(rbind, lapply(families$family_id, function(id) {
+  z <- diagnostics[diagnostics$Family == id, , drop = FALSE]
+  analysis_pairs <- lapply(folds, function(f) f$representations[[id]]$analysis)
+  assessment_pairs <- lapply(folds, function(f) f$representations[[id]]$assessment)
+
+  data.frame(
+    Family = id,
+    Representation = unname(family_labels[id]),
+    Analysis_coverage = weighted_coverage(analysis_pairs),
+    Assessment_coverage = weighted_coverage(assessment_pairs),
+    Analysis_zero_share = sum(z$Analysis_zero) / sum(z$Analysis_n),
+    Assessment_zero_n = sum(z$Assessment_zero),
+    Assessment_zero_share = sum(z$Assessment_zero) / sum(z$Assessment_n)
+  )
+}))
+
+coverage_display <- coverage_summary[setdiff(names(coverage_summary), "Family")]
+for (field in c("Analysis_coverage", "Assessment_coverage",
+                "Analysis_zero_share", "Assessment_zero_share")) {
+  coverage_display[[field]] <- pct(coverage_display[[field]])
+}
+show_table(coverage_display, "Occurrence coverage and zero vectors across folds.")
+
+min_assessment_coverage <- min(coverage_summary$Assessment_coverage, na.rm = TRUE)
+max_assessment_coverage <- max(coverage_summary$Assessment_coverage, na.rm = TRUE)
+max_zero <- max(coverage_summary$Assessment_zero_n)
+```
+
+Across the four vocabulary families, aggregated assessment occurrence coverage ranges from `r pct(min_assessment_coverage)` to `r pct(max_assessment_coverage)`. Each training observation contributes to one assessment fold for each family, while analysis rows appear repeatedly across folds. The coverage comparison therefore describes representation support under different fitted dictionaries.
+
+A candidate family has at most `r max_zero` all-zero assessment observations across the five folds. `r if (max_zero > 0) "These posts will remain in model validation; they cannot be distinguished on lexical features alone when their feature vectors are identical." else "Every training assessment observation has at least one in-vocabulary lexical feature in each family."` The presence or absence of such rows will be relevant when interpreting later classification errors.
+
+For the bigram-enabled representations, the denominator includes both unigram and bigram occurrences, whereas the unigram-only denominators contain only word occurrences. Coverage comparisons across these settings must be interpreted with that distinction in mind. No representation is selected solely on the basis of its coverage or sparsity.
+
+```{r coverage-plot}
+coverage_plot <- rbind(
+  data.frame(Representation = coverage_summary$Representation,
+             Scope = "Analysis", Coverage = coverage_summary$Analysis_coverage),
+  data.frame(Representation = coverage_summary$Representation,
+             Scope = "Assessment", Coverage = coverage_summary$Assessment_coverage)
+)
+coverage_plot$Representation <- factor(
+  coverage_plot$Representation,
+  levels = rev(unname(family_labels[families$family_id]))
+)
+coverage_plot$Scope <- factor(coverage_plot$Scope,
+                              levels = c("Analysis", "Assessment"))
+
+ggplot(coverage_plot, aes(Coverage, Representation, fill = Scope)) +
+  geom_col(position = position_dodge(width = 0.76), width = 0.65) +
+  scale_fill_manual(values = c("Analysis" = "#527A91", "Assessment" = "#DDA461")) +
+  scale_x_continuous(labels = function(x) pct(x, 0),
+                     limits = c(0, 1), expand = expansion(mult = c(0, 0.02))) +
+  labs(title = "Occurrence coverage with analysis-fitted vocabularies",
+       subtitle = "Assessment rows never contribute to vocabulary fitting",
+       x = "Share of candidate occurrences retained", y = NULL, fill = NULL)
+```
+
+The chart compares the share of occurrences represented on each side of the grouped validation split. Lower assessment coverage is a possible cost of imperfect vocabulary generalization and support filtering, especially when more specific phrases are included.
+
+## Illustrate the difference between count and TF-IDF
+
+A concrete view of a fitted term dictionary illustrates how frequency and weighting relate. To avoid choosing an example based on sentiment association, the following table uses the first analysis fold and the surface unigram-plus-bigram family, ranking retained terms by document frequency, with lexical ordering to resolve ties.
+
+The table reports document frequency, total count and fitted IDF.
+
+```{r dictionary-example}
+example_object <- folds[["1"]]$representations[["surface_uni_bi"]]
+example_vocab <- example_object$fit$vocabulary
+example_counts <- as.numeric(Matrix::colSums(example_object$analysis$count))
+
+dictionary_view <- data.frame(
+  Term = example_vocab$term,
+  Ngram_order = example_vocab$ngram_order,
+  Document_frequency = example_vocab$document_frequency,
+  Analysis_document_share = example_vocab$document_frequency /
+    example_object$fit$n_fit,
+  Total_count = example_counts,
+  IDF = example_vocab$idf,
+  stringsAsFactors = FALSE
+)
+top_order <- order(-dictionary_view$Document_frequency,
+                   dictionary_view$Term, method = "radix")
+dictionary_top <- utils::head(dictionary_view[top_order, , drop = FALSE], 12L)
+dictionary_top$Analysis_document_share <- pct(dictionary_top$Analysis_document_share)
+show_table(dictionary_top,
+           "Illustrative fitted dictionary: most prevalent terms in analysis fold 1.")
+
+low_idf <- min(example_vocab$idf)
+high_idf <- max(example_vocab$idf)
+```
+
+The illustrative vocabulary has IDF weights ranging from `r num(low_idf, 3)` to `r num(high_idf, 3)`. Terms occurring in more analysis documents receive smaller IDF weights than rarer retained terms. The value assigned to an individual document also depends on its term frequency and L2 normalization.
+
+A frequently discussed product or service may still carry useful predictive information, and an uncommon phrase may be unrelated to dissatisfaction. These weights therefore describe lexical prevalence rather than sentiment effects. Class-specific predictive relevance will be assessed through fitted models and error analysis, rather than inferred from the IDF table.
+
+## Relationship to the downstream modeling stage
+
+The controlled representation design enables meaningful model comparisons:
+
+- The stemmed count unigram specification provides a conventional bag-of-words baseline.
+- Holding weighting and n-gram order fixed allows the contribution of morphological reduction to be evaluated.
+- Holding lexical form and weighting fixed allows adjacent context to be compared with a unigram representation.
+- Holding the vocabulary family fixed isolates the difference between numerical count and TF-IDF weighting.
+
+These comparisons must be based on the same validation folds and the same outcome event. A different classifier, such as a tree ensemble or regularized logistic regression, may use different aspects of the same representation. Any additional model-dependent feature scaling, filtering or parameter estimation must be fitted within the same analysis subset.
+
+# Export the feature pipeline
+
+## Define the modeling interface
+
+The saved artifact is `outputs/data/feature_bundle.rds`. This R object is appropriate for sparse feature matrices, nested fold information and the reusable fitting/transformation functions; CSV would discard the sparse structure and cannot store an executable transformation or a fitted dictionary in the same object.
+
+The bundle contains:
+
+| Component | Purpose |
+|---|---|
+| `specifications` | Eight candidate feature specifications with weighting and vocabulary-family identifiers |
+| `families` | Four vocabulary-family definitions and fixed document-frequency rule |
+| `training_data` | Training IDs, outcome, group/fold information and the two token streams needed for final refitting |
+| `folds` | Five sets of fitted dictionaries, analysis matrices and assessment matrices |
+| `pipeline` | Self-contained fitting and transformation functions |
+| `holdout_ids` | Reserved row identifiers only; no held-out text or labels |
+| `metadata` | Input checksum, feature conventions, and event level|
+
+Within each fold, representations are indexed by `family_id`. The `analysis` and `assessment` components contain count and TF-IDF matrices, and the `fit$vocabulary` dictionary identifies their corresponding terms. Outcome labels remain separate from the matrices and must be aligned by `tweet_id`.
+
+## Save the output
+
+```{r save-feature-bundle}
+# Save training rows only. The final selected feature pipeline can later
+# be refitted on these rows without rereading the holdout.
+training_bundle_data <- training[c(
+  "tweet_id", "Negative", "text_group", "partition", "cv_fold",
+  "token_stream", "stemmed_stream"
+)]
+rownames(training_bundle_data) <- NULL
+
+feature_bundle <- list(
+  schema_version = 1L,
+  specifications = feature_specs,
+  families = families,
+  training_data = training_bundle_data,
+  folds = folds,
+  pipeline = feature_pipeline,
+  holdout_ids = holdout_ids,
+  metadata = list(
+    input_file = "cleaned_tweets.csv",
+    input_md5 = input_md5,
+    class_levels = class_levels,
+    event_level = "Negative",
+    n_folds = n_folds,
+    boundary_token = boundary_token,
+    min_df_rule = "max(1, ceiling(min_df_rate * analysis_n))",
+    tfidf_rule = "count * (log((analysis_n + 1) / (df + 1)) + 1); L2 rows"
+  )
+)
+
+stopifnot(
+  identical(feature_bundle$training_data$tweet_id, training$tweet_id),
+  !any(feature_bundle$training_data$tweet_id %in% holdout_ids),
+  identical(feature_bundle$metadata$class_levels, class_levels),
+  identical(unname(tools::md5sum(cleaned_path)), input_md5)
+)
+
+feature_path <- file.path(data_dir, "feature_bundle.rds")
+saveRDS(feature_bundle, feature_path, compress = "gzip")
+```
+
+The saved bundle includes the cleaned training streams to allow the selected feature specification to be refitted on the complete training partition in Stage 05. The held-out rows are not included in the training data and no holdout matrix is saved. The original cleaned CSV remains the source of held-out text for Stage 06.
+
+| Main output | Purpose |
+|---|---|
+| `outputs/data/feature_bundle.rds` | Feature specifications, fold-specific sparse matrices, fitted dictionaries and training-only feature pipeline |
+
+# Summary and next steps
+
+This stage converts cleaned social media text into consistent numerical representations while preserving the distinction between feature construction and model estimation.
+
+- **Representation design:** `r nrow(feature_specs)` candidate specifications compare lexical form, local word context and numerical weighting under a common support rule.
+- **Vocabulary construction:** `r length(folds) * nrow(families)` analysis-specific vocabularies retain recurring words and phrases. Adjacent bigrams cannot cross the boundaries preserved during preprocessing.
+- **Numerical representation:** count and smoothed, L2-normalized TF-IDF matrices share the same lexical columns and retain sparse numerical structure.
+- **Data integrity:** all training folds preserve the original group-aware assignments, and validation rows are transformed without modifying the fitted dictionary or IDF. 
+
+The next stage will compare classifiers and tune model hyperparameters using the saved cross-validation feature objects. Evaluation should account for the minority negative class and the intended cost of overlooking negative feedback rather than rely solely on accuracy. Once the workflow is selected, its feature pipeline and final model can be fitted on the complete training partition. Stage 06 will use saved training out-of-fold predictions for threshold selection before evaluating the final workflow on the reserved holdout.
+
+# References
+
+Massachusetts Institute of Technology OpenCourseWare. (2017). *15.071 The Analytics Edge: Turning Tweets Into Knowledge—An Introduction to Text Analytics*. Spring 2017. Apple sentiment-mining case, human annotation protocol and bag-of-words representation (`Unit5_Twitter.pdf`). [MIT OpenCourseWare](https://ocw.mit.edu/).
+
+Data source: `tweets.csv`, the annotated Apple-related Twitter dataset accompanying the case materials. This stage uses only the cleaned text and saved assignments produced by Stage 03. Sparse matrices are represented using the R package `Matrix`.

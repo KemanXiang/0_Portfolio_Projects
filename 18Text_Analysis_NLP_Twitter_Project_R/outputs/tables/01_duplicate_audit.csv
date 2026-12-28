@@ -1,0 +1,8 @@
+"Measure","Exact_text","Normalized_text"
+"Unique text groups",1133,1130
+"Repeated text groups",13,14
+"Observations belonging to repeated groups",61,65
+"Repeated observations beyond first",48,51
+"Groups with differing Avg scores",10,10
+"Groups with differing binary labels",0,0
+"Largest text group",9,18
