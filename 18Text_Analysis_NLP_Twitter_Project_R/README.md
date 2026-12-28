@@ -42,13 +42,13 @@ The seven R Markdown notebooks form a sequential, reproducible analysis. Each st
 
 |Stage|R Markdown and completed HTML|Main input|Main output|
 |---|---|---|---|
-|01. Data audit|[01_data_audit.Rmd](01_data_audit.Rmd) · [HTML](output/html/01_data_audit.html)|`tweets.csv`|`audited_tweets.csv`, `split_manifest.csv`|
-|02. Exploratory data analysis|[02_eda.Rmd](02_eda.Rmd) · [HTML](output/html/02_eda.html)|Audited data, split manifest|EDA tables and figures|
-|03. Text preprocessing|[03_preprocessing.Rmd](03_preprocessing.Rmd) · [HTML](output/html/03_preprocessing.html)|Audited data, split manifest|`cleaned_tweets.csv`|
-|04. Feature engineering|[04_feature_engineering.Rmd](04_feature_engineering.Rmd) · [HTML](output/html/04_feature_engineering.html)|Cleaned text|`feature_bundle.rds`|
-|05. Modeling|[05_modeling.Rmd](05_modeling.Rmd) · [HTML](output/html/05_modeling.html)|Training data and feature pipeline|`model_bundle.rds`|
-|06. Evaluation|[06_evaluation.Rmd](06_evaluation.Rmd) · [HTML](output/html/06_evaluation.html)|Fitted workflows and reserved data|`evaluation_bundle.rds`|
-|07. Interpretation|[07_interpretation.Rmd](07_interpretation.Rmd) · [HTML](output/html/07_interpretation.html)|Evaluation evidence and fitted models|Model interpretation and marketing analysis|
+|01. Data audit|[01_data_audit.Rmd](01_data_audit.Rmd) · [HTML](outputs/html/01_data_audit.html)|`tweets.csv`|`audited_tweets.csv`, `split_manifest.csv`|
+|02. Exploratory data analysis|[02_eda.Rmd](02_eda.Rmd) · [HTML](outputs/html/02_eda.html)|Audited data, split manifest|EDA tables and figures|
+|03. Text preprocessing|[03_preprocessing.Rmd](03_preprocessing.Rmd) · [HTML](outputs/html/03_preprocessing.html)|Audited data, split manifest|`cleaned_tweets.csv`|
+|04. Feature engineering|[04_feature_engineering.Rmd](04_feature_engineering.Rmd) · [HTML](outputs/html/04_feature_engineering.html)|Cleaned text|`feature_bundle.rds`|
+|05. Modeling|[05_modeling.Rmd](05_modeling.Rmd) · [HTML](outputs/html/05_modeling.html)|Training data and feature pipeline|`model_bundle.rds`|
+|06. Evaluation|[06_evaluation.Rmd](06_evaluation.Rmd) · [HTML](outputs/html/06_evaluation.html)|Fitted workflows and reserved data|`evaluation_bundle.rds`|
+|07. Interpretation|[07_interpretation.Rmd](07_interpretation.Rmd) · [HTML](outputs/html/07_interpretation.html)|Evaluation evidence and fitted models|Model interpretation and marketing analysis|
 
 ### Stage-Level Findings
 
